@@ -1,0 +1,66 @@
+version: "3.9"
+
+services:
+  bimam-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: bimam-app
+    volumes:
+      - ./data:/app/data
+      - ./configs:/app/configs
+      - ./src:/app/src
+      - ./mlflow:/app/mlflow
+    ports:
+      - "8000:8000"
+    environment:
+      - OLLAMA_HOST=http://ollama-server:11434
+      - MLFLOW_TRACKING_URI=sqlite:///mlflow/mlflow.db
+      - HF_HOME=/app/cache/huggingface
+      - PYTHONPATH=/app/src
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    depends_on:
+      - mlflow-server
+      - ollama-server
+    command: uvicorn src.api:app --host 0.0.0.0 --port 8000
+
+  mlflow-server:
+    image: ghcr.io/mlflow/mlflow:v2.10.0
+    container_name: bimam-mlflow
+    volumes:
+      - ./mlflow:/mlflow
+    ports:
+      - "5000:5000"
+    environment:
+      - MLFLOW_BACKEND_STORE_URI=sqlite:///mlflow/mlflow.db
+      - MLFLOW_DEFAULT_ARTIFACT_ROOT=/mlflow/artifacts
+    command: >
+      mlflow server
+      --backend-store-uri sqlite:///mlflow/mlflow.db
+      --default-artifact-root /mlflow/artifacts
+      --host 0.0.0.0
+      --port 5000
+
+  ollama-server:
+    image: ollama/ollama:latest
+    container_name: bimam-ollama
+    volumes:
+      - ollama-models:/root/.ollama
+    ports:
+      - "11434:11434"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+volumes:
+  ollama-models:

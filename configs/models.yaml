@@ -1,0 +1,71 @@
+# Model Configuration Registry for BI-Mam
+# All per-model parameters needed by the pipeline are encoded here.
+
+models:
+  medgemma_4b:
+    display_name: "MedGemma 4B"
+    huggingface_model_id: "google/medgemma-4b-pt"
+    ollama_model_tag: "medgemma:4b"
+    context_window: 128000
+    cot_compatible: true
+    cot_format: "free_text"
+    rag_k_max: 10
+    multi_image_support: true
+    qlora_target_modules:
+      - "q_proj"
+      - "v_proj"
+      - "k_proj"
+      - "o_proj"
+      - "gate_proj"
+      - "up_proj"
+      - "down_proj"
+    hidden_dim: 2560
+    max_new_tokens: 1024
+
+  llava_med_7b:
+    display_name: "LLaVA-Med 7B"
+    huggingface_model_id: "microsoft/llava-med-7b"
+    ollama_model_tag: "llava-med:7b"
+    context_window: 4096
+    cot_compatible: false
+    cot_format: null
+    rag_k_max: 2
+    multi_image_support: false
+    qlora_target_modules:
+      - "q_proj"
+      - "v_proj"
+    hidden_dim: 4096
+    max_new_tokens: 512
+
+  qwen25_vl_7b:
+    display_name: "Qwen2.5-VL 7B"
+    huggingface_model_id: "Qwen/Qwen2.5-VL-7B-Instruct"
+    ollama_model_tag: "qwen2.5-vl:7b"
+    context_window: 32768
+    cot_compatible: true
+    cot_format: "structured_json"
+    rag_k_max: 5
+    multi_image_support: true
+    qlora_target_modules:
+      - "q_proj"
+      - "v_proj"
+      - "k_proj"
+      - "o_proj"
+      - "gate_proj"
+      - "up_proj"
+      - "down_proj"
+    hidden_dim: 3584
+    max_new_tokens: 1024
+
+# Fallback embedding model configuration
+embedding_model:
+  primary: "MammoCLIP"
+  primary_hf_id: "mammoclip/mammoclip-vit-b-16"  # placeholder; actual repo may differ
+  fallback: "BiomedCLIP"
+  fallback_hf_id: "microsoft/BiomedCLIP-PubMedBERT_256-vit_base_patch16_224"
+  image_size: 224
+  embed_dim: 512
+
+# NLI model for consistency checking
+nli_model:
+  huggingface_model_id: "cross-encoder/nli-deberta-v3-small"

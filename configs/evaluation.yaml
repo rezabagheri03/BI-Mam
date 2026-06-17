@@ -1,0 +1,43 @@
+# Evaluation Configuration for BI-Mam
+
+metrics:
+  primary:
+    - quadratic_weighted_kappa
+    - under_triage_rate
+    - sensitivity_at_90_specificity
+    - auprc
+    - expected_calibration_error
+    - brier_score
+    - finding_f1_mass
+    - finding_f1_calcification
+    - finding_f1_asymmetry
+    - finding_f1_architectural_distortion
+    - density_linear_kappa
+    - clinical_bertscore
+    - internal_consistency_rate
+
+conformal_prediction:
+  coverage_target: 0.90
+  alpha: 0.10
+  min_calibration_samples_per_class: 200
+  birads_5_safety_threshold: 0.1
+
+radiologist_panel:
+  minimum_size: 3
+  sample_size: 100
+  stratification:
+    birads_1: 20
+    birads_2: 15
+    birads_3: 15
+    birads_4a: 15
+    birads_4b: 15
+    birads_4c: 10
+    birads_5: 10
+
+screening:
+  target_recall_rate_range: [0.05, 0.12]
+  target_cdr_per_1000: 5.0
+
+safety:
+  max_contradiction_rate: 0.05
+  min_inter_reader_kappa: 0.6

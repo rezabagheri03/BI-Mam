@@ -1,0 +1,21 @@
+# Modelfile for LLaVA-Med 7B
+# Fallback if llava-med:7b is not available in the official Ollama registry.
+# This Modelfile wraps the HuggingFace microsoft/llava-med-7b weights.
+#
+# Usage:
+#   1. Download or convert the HuggingFace weights to GGUF format using llama.cpp
+#      or the Ollama import tools.
+#   2. Run: ollama create llava-med:7b -f configs/Modelfile_llava_med
+#   3. Verify: ollama run llava-med:7b "Hello"
+
+FROM /path/to/llava-med-7b-gguf/llava-med-7b.Q4_K_M.gguf
+
+TEMPLATE """{{ .System }}
+USER: {{ .Prompt }}
+ASSISTANT: """
+
+SYSTEM """You are a medical vision-language assistant. You analyze mammography images and generate structured clinical reports."""
+
+PARAMETER temperature 0.2
+PARAMETER top_p 0.9
+PARAMETER top_k 40

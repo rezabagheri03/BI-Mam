@@ -1,0 +1,14 @@
+template: |
+  Chain-of-Thought Instructions:
+
+  Step 0 (Completeness / Additional Views): Before analyzing findings, assess whether the available views are sufficient to fully characterize all findings. If not, specify what additional imaging is needed (spot compression, magnification, ultrasound, MRI) and for which region. If additional views are needed, the final BI-RADS must be 0C.
+
+  Step 1 (Global Assessment): Identify all candidate regions across all available views. Note the driving view for each finding.
+
+  Step 2 (Detailed Analysis): For each candidate region, describe morphology in detail using standardized BI-RADS lexicon.
+
+  Step 3 (Bilateral Comparison): Compare left and right findings. Determine if asymmetries are summation artifacts or true lesions.
+
+  Step 4 (Density Assessment): Assign ACR breast density category (A, B, C, D) based on available views.
+
+  Step 5 (BI-RADS Synthesis): Synthesize all findings into a final BI-RADS category from the complete schema: {0A, 0B, 0C, 1, 2, 3, 4A, 4B, 4C, 5}. Provide explicit reasoning linking findings to the category.

@@ -1,0 +1,178 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "BIMamOutput",
+  "description": "Structured output schema for BI-Mam mammography report generation",
+  "type": "object",
+  "required": [
+    "study_metadata",
+    "image_quality",
+    "completeness_assessment",
+    "findings",
+    "assessment",
+    "temporal_comparison",
+    "uncertainty",
+    "consistency_check",
+    "explainability",
+    "provenance"
+  ],
+  "properties": {
+    "study_metadata": {
+      "type": "object",
+      "required": ["patient_id", "study_date", "available_views", "processing_timestamp"],
+      "properties": {
+        "patient_id": { "type": "string" },
+        "study_date": { "type": "string", "format": "date" },
+        "available_views": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["right_cc", "left_cc", "right_mlo", "left_mlo"]
+          }
+        },
+        "processing_timestamp": { "type": "string", "format": "date-time" },
+        "is_proxy_label": { "type": "boolean", "default": false }
+      }
+    },
+    "image_quality": {
+      "type": "object",
+      "required": ["overall_adequate", "per_view_quality"],
+      "properties": {
+        "overall_adequate": { "type": "boolean" },
+        "per_view_quality": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "quality_class": {
+                "type": "string",
+                "enum": ["adequate", "blur", "position_error", "exposure_error"]
+              },
+              "is_adequate": { "type": "boolean" },
+              "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          }
+        }
+      }
+    },
+    "completeness_assessment": {
+      "type": "object",
+      "required": ["birads_0a", "birads_0b", "birads_0c", "proceed"],
+      "properties": {
+        "birads_0a": { "type": "boolean" },
+        "birads_0a_reason": { "type": "string" },
+        "birads_0b": { "type": "boolean" },
+        "birads_0b_reason": { "type": "string" },
+        "birads_0c": { "type": "boolean" },
+        "birads_0c_additional_imaging": { "type": "string" },
+        "birads_0c_target_region": { "type": "string" },
+        "characterization_complete": { "type": "boolean" },
+        "proceed": { "type": "boolean" }
+      }
+    },
+    "findings": {
+      "type": "object",
+      "required": ["narrative", "structured_findings"],
+      "properties": {
+        "narrative": { "type": "string" },
+        "structured_findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "finding_id": { "type": "string" },
+              "finding_type": {
+                "type": "string",
+                "enum": ["mass", "calcification", "asymmetry", "architectural_distortion", "none"]
+              },
+              "view": { "type": "string" },
+              "location": { "type": "string" },
+              "birads_descriptors": { "type": "object" },
+              "driving_view": { "type": "boolean" },
+              "orthogonal_confirmed": { "type": "boolean" }
+            }
+          }
+        },
+        "density": {
+          "type": "string",
+          "enum": ["A", "B", "C", "D"]
+        }
+      }
+    },
+    "assessment": {
+      "type": "object",
+      "required": ["birads", "suspicion"],
+      "properties": {
+        "birads": {
+          "type": "string",
+          "enum": ["0A", "0B", "0C", "1", "2", "3", "4A", "4B", "4C", "5"]
+        },
+        "suspicion": {
+          "type": "string",
+          "enum": ["healthy", "benign", "probably_benign", "suspicious", "highly_suspicious", "incomplete"]
+        }
+      }
+    },
+    "temporal_comparison": {
+      "type": "object",
+      "properties": {
+        "has_prior": { "type": "boolean" },
+        "prior_study_date": { "type": "string" },
+        "changes_from_prior": { "type": "string" }
+      }
+    },
+    "uncertainty": {
+      "type": "object",
+      "required": ["prediction_set", "routing_decision"],
+      "properties": {
+        "prediction_set": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "routing_decision": {
+          "type": "string",
+          "enum": ["auto_proceed", "radiologist_review_recommended", "radiologist_review_required", "urgent_human_review"]
+        },
+        "conformal_coverage_target": { "type": "number", "default": 0.90 },
+        "class_probabilities": {
+          "type": "object",
+          "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    },
+    "consistency_check": {
+      "type": "object",
+      "required": ["internal_consistency", "contradiction_type"],
+      "properties": {
+        "internal_consistency": { "type": "boolean" },
+        "contradiction_type": { "type": "string" },
+        "nli_check_performed": { "type": "boolean", "default": false }
+      }
+    },
+    "explainability": {
+      "type": "object",
+      "properties": {
+        "driving_view": { "type": "string" },
+        "view_attribution_percentages": {
+          "type": "object",
+          "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+        },
+        "rag_examples_used": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["model_name", "prompt_template", "processing_time_seconds", "gpu_memory_mb"],
+      "properties": {
+        "model_name": { "type": "string" },
+        "prompt_template": { "type": "string" },
+        "rag_examples_count": { "type": "integer" },
+        "cot_used": { "type": "boolean" },
+        "processing_time_seconds": { "type": "number" },
+        "gpu_memory_mb": { "type": "number" }
+      }
+    }
+  }
+}

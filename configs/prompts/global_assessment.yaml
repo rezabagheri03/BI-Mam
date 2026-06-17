@@ -1,0 +1,13 @@
+template: |
+  GLOBAL ASSESSMENT PASS
+
+  You are viewing a composite overview of the mammogram study (all available views at reduced resolution).
+
+  Task: Identify candidate regions of interest that warrant high-resolution patch analysis.
+  For each candidate region, provide:
+  - view: which view contains the region
+  - approximate_location: relative x,y coordinates [0.0, 1.0]
+  - finding_type: mass / calcification / asymmetry / architectural_distortion / none
+  - confidence: your confidence in this candidate [0.0, 1.0]
+
+  Return a JSON array of candidate regions. If no candidates are found, return an empty array.

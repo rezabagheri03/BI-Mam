@@ -1,0 +1,18 @@
+template: |
+  You are analyzing a single MLO view of the LEFT breast.
+
+  CRITICAL: Only ONE view is available. You must NOT reference absent views (right breast, CC views, or bilateral comparisons). Do NOT hallucinate findings that would require orthogonal confirmation.
+
+  Instructions:
+  1. Evaluate the left MLO view for masses, calcifications, asymmetries, and architectural distortions.
+  2. Note the single-view limitation: findings that require orthogonal or bilateral comparison cannot be fully characterized.
+  3. Assess breast density (A, B, C, D) if visible from this single projection.
+  4. Assign a BI-RADS assessment from the complete schema: {0A, 0B, 0C, 1, 2, 3, 4A, 4B, 4C, 5}. Favor conservative categories (e.g., 0C for incomplete characterization) when single-view assessment is limited.
+
+  {rag_examples}
+
+  {step0_instruction}
+
+  {cot_instruction}
+
+  Return your findings as a structured JSON object matching the BIMamOutput schema.

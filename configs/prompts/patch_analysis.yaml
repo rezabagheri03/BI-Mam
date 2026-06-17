@@ -1,0 +1,17 @@
+template: |
+  HIGH-RESOLUTION PATCH ANALYSIS
+
+  You are analyzing a high-resolution patch extracted from a candidate region identified in the global assessment.
+
+  Patch metadata:
+  - Source view: {view}
+  - Approximate center location: {center_relative}
+  - Physical patch size: 40mm x 40mm
+
+  Task: Provide detailed morphological analysis of this patch.
+  1. Describe the finding with specific BI-RADS descriptors (shape, margin, density for masses; morphology and distribution for calcifications).
+  2. State whether this finding is likely benign, probably benign, suspicious, or highly suggestive of malignancy.
+  3. Estimate the BI-RADS category this patch would suggest in isolation.
+  4. Note any limitations due to patch boundaries or partial visualization.
+
+  Return a structured JSON object matching the patch analysis schema.

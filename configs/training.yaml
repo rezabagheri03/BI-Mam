@@ -1,0 +1,59 @@
+# Shared QLoRA Training Parameters for BI-Mam
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  bias: "none"
+  task_type: "CAUSAL_LM"
+
+quantization:
+  load_in_4bit: true
+  bnb_4bit_compute_dtype: "bfloat16"
+  bnb_4bit_use_double_quant: true
+  bnb_4bit_quant_type: "nf4"
+
+optimizer:
+  name: "adamw_bnb_8bit"
+  learning_rate: 2.0e-4
+  weight_decay: 0.01
+  lr_scheduler_type: "cosine"
+  warmup_ratio: 0.03
+
+training:
+  batch_size: 1
+  gradient_accumulation_steps: 8
+  max_epochs: 20
+  early_stopping_patience: 3
+  early_stopping_metric: "macro_f1"
+  seed_min: 42
+  seed_max: 456
+  seeds: [42, 123, 456]
+  num_workers: 4
+  pin_memory: true
+
+  # Gradient clipping
+  max_grad_norm: 1.0
+
+  # Mixed precision
+  fp16: false
+  bf16: true
+
+  # Logging
+  logging_steps: 10
+  eval_steps: 50
+  save_steps: 50
+
+# Loss weights
+loss:
+  focal_gamma: 2.0
+  hybrid_weight_focal: 0.5
+  hybrid_weight_qwk: 0.5
+
+# Data augmentation (for quality assessor)
+augmentation:
+  gaussian_blur_sigma_range: [3.0, 10.0]
+  motion_blur_angle_range: [15, 45]
+  motion_blur_length_range: [10, 30]
+  positioning_mask_ratio_range: [0.15, 0.25]
+  exposure_gamma_range: [0.3, 0.5]

@@ -1,0 +1,8 @@
+BI-Mam Ollama Model Versions
+Generated: 2024-01-01T00:00:00Z
+
+medgemma:4b: OK
+llava-med:7b: PLACEHOLDER — requires custom Modelfile from HuggingFace microsoft/llava-med-7b
+qwen2.5-vl:7b: OK
+
+NOTE: Run scripts/setup_ollama.sh to regenerate this file with actual deployed model versions.

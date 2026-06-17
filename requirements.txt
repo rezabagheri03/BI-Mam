@@ -1,0 +1,67 @@
+# Core
+torch>=2.1.0,<2.3.0
+torchvision>=0.16.0,<0.18.0
+transformers>=4.38.0,<4.41.0
+peft>=0.8.0,<0.10.0
+bitsandbytes>=0.42.0
+accelerate>=0.27.0
+datasets>=2.16.0
+
+# Medical Imaging
+pydicom>=2.4.0
+SimpleITK>=2.3.0
+Pillow>=10.0.0
+opencv-python>=4.9.0
+
+# Scientific & Data
+numpy>=1.24.0,<2.0.0
+scipy>=1.11.0
+scikit-learn>=1.4.0
+pandas>=2.2.0
+matplotlib>=3.8.0
+seaborn>=0.13.0
+
+# Validation & Constrained Decoding
+pydantic>=2.5.0
+outlines>=0.0.34
+
+# Vector Search
+faiss-gpu>=1.7.4; sys_platform == 'linux'
+faiss-cpu>=1.7.4; sys_platform != 'linux'
+
+# MLOps & Tracking
+mlflow>=2.10.0
+
+# Utilities
+tqdm>=4.66.0
+PyYAML>=6.0.1
+python-dotenv>=1.0.0
+requests>=2.31.0
+httpx>=0.26.0
+ollama>=0.1.0
+
+# Embeddings & Vision Models
+open-clip-torch>=2.24.0
+sentence-transformers>=2.3.0
+timm>=0.9.0
+albumentations>=1.3.0
+
+# API
+fastapi>=0.109.0
+uvicorn>=0.27.0
+python-multipart>=0.0.6
+
+# Testing & Quality
+pytest>=8.0.0
+pytest-cov>=4.1.0
+black>=24.0.0
+isort>=5.13.0
+mypy>=1.8.0
+
+# Notebooks
+jupyter>=1.0.0
+ipykernel>=6.29.0
+umap-learn>=0.5.5
+
+# NLI (for consistency checking)
+transformers[sentencepiece]
