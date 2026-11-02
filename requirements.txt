@@ -1,8 +1,11 @@
-# Core
-torch>=2.1.0,<2.3.0
-torchvision>=0.16.0,<0.18.0
-transformers>=4.38.0,<4.41.0
-peft>=0.8.0,<0.10.0
+# BI-Mam dependencies
+# Python 3.11+ (verified on 3.14 with torch 2.11 / transformers 5.5).
+# GPU: RTX 5070 (Blackwell/SM100) needs CUDA 12.8 wheels:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+torch>=2.6.0
+torchvision>=0.21.0
+transformers>=4.45.0,<6
+peft>=0.10.0
 bitsandbytes>=0.42.0
 accelerate>=0.27.0
 datasets>=2.16.0
@@ -14,7 +17,7 @@ Pillow>=10.0.0
 opencv-python>=4.9.0
 
 # Scientific & Data
-numpy>=1.24.0,<2.0.0
+numpy>=1.24.0
 scipy>=1.11.0
 scikit-learn>=1.4.0
 pandas>=2.2.0
@@ -26,8 +29,9 @@ pydantic>=2.5.0
 outlines>=0.0.34
 
 # Vector Search
-faiss-gpu>=1.7.4; sys_platform == 'linux'
-faiss-cpu>=1.7.4; sys_platform != 'linux'
+# NOTE: On Windows 11 without native GPU FAISS wheels, use faiss-cpu
+# For GPU FAISS on Windows, build from source or use WSL2
+faiss-cpu>=1.7.4
 
 # MLOps & Tracking
 mlflow>=2.10.0
@@ -63,5 +67,14 @@ jupyter>=1.0.0
 ipykernel>=6.29.0
 umap-learn>=0.5.5
 
-# NLI (for consistency checking)
-transformers[sentencepiece]
+# Tokenizers for the VLM prompt manager
+sentencepiece>=0.1.99
+
+# BERTScore for evaluation
+bert-score>=0.3.13
+
+# ReportLab for PDF generation (radiologist evaluation export)
+reportlab>=4.0.0
+
+# Additional Windows utilities
+pywin32>=306; sys_platform == 'win32'

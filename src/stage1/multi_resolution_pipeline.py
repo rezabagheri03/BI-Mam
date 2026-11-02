@@ -4,7 +4,7 @@ Pass 1 — Global Assessment: compose available views into a 512×512 composite 
 Pass 2 — High-Resolution Patch Analysis: extract 40mm physical patches at native resolution.
 """
 
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -194,21 +194,41 @@ class MultiResolutionMammoPipeline:
         }
         return merged
 
-    def run_pass1(self, views_dict: Dict[str, any]) -> Dict:
+    def run_pass1(self, views_dict: Dict[str, any], vlm_client: Optional[Any] = None, model_name: Optional[str] = None) -> Dict:
         """Run Pass 1 — Global Assessment.
 
         Returns a global report with candidate regions.
+        If vlm_client is provided, calls the VLM with the composite image and
+        the global_assessment prompt to identify candidate regions.
         """
         composite, meta = self.create_composite(views_dict)
-        # TODO: In a real implementation, the VLM would be called here with the
-        # `global_assessment.yaml` prompt to analyze the composite image and return
-        # candidate regions (mass, calcification, asymmetry, architectural_distortion).
-        # The VLM call is omitted here because the VLM client requires a running Ollama
-        # server and loaded model weights. Candidate regions are populated downstream.
+        
+        candidate_regions = []
+        if vlm_client is not None and model_name is not None:
+            try:
+                from src.stage2.dynamic_prompt_selector import DynamicPromptSelector
+                selector = DynamicPromptSelector()
+                prompt = selector.get_prompt("global_assessment")
+                
+                # Call VLM with composite image
+                response = vlm_client.generate_report(prompt, [composite], model_name=model_name)
+                
+                # Try to parse JSON array of candidate regions from response
+                import json
+                import re
+                match = re.search(r'\[.*\]', response, re.DOTALL)
+                if match:
+                    try:
+                        candidate_regions = json.loads(match.group(0))
+                    except json.JSONDecodeError:
+                        logger.warning("Could not parse candidate regions JSON from VLM response")
+            except Exception as e:
+                logger.warning(f"VLM global assessment failed in Pass 1: {e}")
+        
         return {
             "composite_image": composite,
             "composite_metadata": meta,
-            "candidate_regions": [],  # Placeholder: populated by VLM call in production
+            "candidate_regions": candidate_regions,
         }
 
     def run_pass2(

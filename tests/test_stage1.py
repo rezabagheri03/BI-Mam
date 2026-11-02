@@ -72,7 +72,7 @@ def test_synthesize_reports():
 
 
 def test_sequential_mil_aggregator():
-    agg = create_mil_aggregator("A", vlm_client=None, prompt_builder=None)
+    agg = create_mil_aggregator("A", vlm_client=None, prompt_selector=None)
     study = {"views": {"right_cc": {"pixel_array": np.zeros((512, 512))}}, "absent_views": ["left_cc", "right_mlo", "left_mlo"]}
     result = agg.aggregate(study, patient_id="P1")
     assert "per_view_findings" in result

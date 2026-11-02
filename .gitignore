@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Environment / secrets
+.env
+
+# Data (keep the directory placeholders)
+data/**
+!data/**/
+!data/**/.gitkeep
+
+# Model checkpoints and tracked experiment state
+src/stage0/checkpoints/*
+!src/stage0/checkpoints/.gitkeep
+src/stage3/checkpoints/*
+!src/stage3/checkpoints/.gitkeep
+mlflow/mlflow.db
+mlflow/artifacts/*
+!mlflow/artifacts/.gitkeep
+mlflow.db
+mlruns/
+
+# Caches (keep placeholders only)
+cache/**
+!cache/**/
+!cache/**/.gitkeep
+
+# Notebooks / OS
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db

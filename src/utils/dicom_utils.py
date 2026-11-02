@@ -141,23 +141,47 @@ def random_artifact(image: np.ndarray) -> Tuple[np.ndarray, str]:
     """Randomly apply one synthetic artifact and return (augmented_image, label).
 
     Labels: 'blur', 'position_error', 'exposure_error', 'adequate' (no-op).
+
+    Uses clinically-informed non-uniform parameter distributions (Solution #15C):
+    - Gaussian blur: beta distribution centered on moderate blur (sigma 4-8)
+    - Motion blur: angles concentrated at 30-45 degrees (most common patient movement)
+    - Positioning error: mask ratio concentrated at 18-22% (typical missed tissue)
+    - Exposure error: gamma concentrated at 0.35-0.45 (typical underexposure)
     """
     choice = np.random.choice(["blur", "position_error", "exposure_error", "adequate"], p=[0.3, 0.25, 0.25, 0.2])
 
     if choice == "blur":
         subtype = np.random.choice(["gaussian", "motion"])
         if subtype == "gaussian":
-            sigma = np.random.uniform(3.0, 10.0)
+            # Non-uniform: beta distribution centered on moderate blur (Solution #15C)
+            # Beta(2,5) skews toward lower sigma, Beta(5,2) toward higher
+            # Mix: 60% moderate (sigma 4-8), 40% severe (sigma 6-10)
+            if np.random.random() < 0.6:
+                sigma = float(np.clip(np.random.beta(2, 5) * 10 + 3, 3.0, 8.0))
+            else:
+                sigma = float(np.clip(np.random.beta(5, 2) * 8 + 4, 4.0, 10.0))
             return apply_gaussian_blur(image, sigma), "blur"
         else:
-            angle = np.random.uniform(15.0, 45.0)
-            length = int(np.random.uniform(10.0, 30.0))
+            # Non-uniform: motion blur angles concentrated at 30-45 degrees (Solution #15C)
+            # This matches the most common patient movement direction in mammography
+            if np.random.random() < 0.7:
+                angle = float(np.clip(np.random.normal(37.5, 5), 15, 45))
+            else:
+                angle = float(np.random.uniform(15, 45))
+            length = int(np.clip(np.random.normal(20, 5), 10, 30))
             return apply_motion_blur(image, angle, length), "blur"
     elif choice == "position_error":
-        ratio = np.random.uniform(0.15, 0.25)
-        return apply_positioning_error(image, ratio), "position_error"
+        # Non-uniform: mask ratio concentrated at 18-22% (Solution #15C)
+        # Typical missed tissue at edges in clinical practice
+        mask_ratio = float(np.clip(np.random.normal(0.20, 0.02), 0.15, 0.25))
+        return apply_positioning_error(image, mask_ratio), "position_error"
     elif choice == "exposure_error":
-        gamma = np.random.uniform(0.3, 0.5)
+        # Non-uniform: gamma concentrated at 0.35-0.45 (Solution #15C)
+        # Typical underexposure range in rejected mammograms
+        if np.random.random() < 0.7:
+            gamma = float(np.clip(np.random.normal(0.40, 0.03), 0.30, 0.50))
+        else:
+            gamma = float(np.random.uniform(0.30, 0.50))
         return apply_exposure_error(image, gamma), "exposure_error"
     else:
         return image.copy(), "adequate"

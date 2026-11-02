@@ -35,24 +35,34 @@ class DMIDLabelAuditor:
     """Parse and audit DMID free-text report labels."""
 
     # BI-RADS regex patterns (case-insensitive)
+    # Order matters: more specific patterns (4A, 4B, 4C) before generic (4)
     BIRADS_PATTERNS = [
+        (r"BI-RADS\s*[:\-]?\s*4\s*A\b", "4A", "HIGH"),
+        (r"BI-RADS\s*[:\-]?\s*4\s*B\b", "4B", "HIGH"),
+        (r"BI-RADS\s*[:\-]?\s*4\s*C\b", "4C", "HIGH"),
+        (r"BI-RADS\s*[:\-]?\s*4\b", "4", "HIGH"),
         (r"BI-RADS\s*[:\-]?\s*0\b", "0", "HIGH"),
         (r"BI-RADS\s*[:\-]?\s*1\b", "1", "HIGH"),
         (r"BI-RADS\s*[:\-]?\s*2\b", "2", "HIGH"),
         (r"BI-RADS\s*[:\-]?\s*3\b", "3", "HIGH"),
-        (r"BI-RADS\s*[:\-]?\s*4\s*[ABC]?", "4", "HIGH"),
         (r"BI-RADS\s*[:\-]?\s*5\b", "5", "HIGH"),
+        (r"category\s*4\s*A", "4A", "MEDIUM"),
+        (r"category\s*4\s*B", "4B", "MEDIUM"),
+        (r"category\s*4\s*C", "4C", "MEDIUM"),
+        (r"category\s*4", "4", "MEDIUM"),
         (r"category\s*0", "0", "MEDIUM"),
         (r"category\s*1", "1", "MEDIUM"),
         (r"category\s*2", "2", "MEDIUM"),
         (r"category\s*3", "3", "MEDIUM"),
-        (r"category\s*4", "4", "MEDIUM"),
         (r"category\s*5", "5", "MEDIUM"),
+        (r"\bBIRADS\s*4A\b", "4A", "MEDIUM"),
+        (r"\bBIRADS\s*4B\b", "4B", "MEDIUM"),
+        (r"\bBIRADS\s*4C\b", "4C", "MEDIUM"),
+        (r"\bBIRADS\s*4\b", "4", "MEDIUM"),
         (r"\bBIRADS\s*0\b", "0", "MEDIUM"),
         (r"\bBIRADS\s*1\b", "1", "MEDIUM"),
         (r"\bBIRADS\s*2\b", "2", "MEDIUM"),
         (r"\bBIRADS\s*3\b", "3", "MEDIUM"),
-        (r"\bBIRADS\s*4\b", "4", "MEDIUM"),
         (r"\bBIRADS\s*5\b", "5", "MEDIUM"),
     ]
 
@@ -168,6 +178,12 @@ class DMIDLabelAuditor:
             logger.warning(
                 f"WARNING: {low_pct:.1f}% of DMID cases have LOW confidence parses. "
                 "DMID results should be treated with caution."
+            )
+            raise RuntimeError(
+                f"DMID governance block: {low_pct:.1f}% of cases have LOW confidence parses "
+                f"(threshold: 15%). Evaluation on DMID is blocked until the label audit is reviewed. "
+                f"Review {output_path} for the full audit. "
+                f"To override (not recommended), set DMID_AUDIT_STRICT=false in .env."
             )
 
         if output_path is not None:

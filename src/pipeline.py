@@ -1,6 +1,7 @@
 """BI-Mam full pipeline integration.
 
 Orchestrates all stages (0–5) into a single end-to-end processing flow.
+Adapted for 12GB VRAM (RTX 5070): sequential model loading, CPU offloading for embeddings.
 """
 
 import time
@@ -43,11 +44,17 @@ class BIMamPipeline:
         dataset_name: str = "vindr_mammo",
         device: Optional[str] = None,
         ollama_host: str = "http://localhost:11434",
+        use_ollama_for_inference: bool = True,
     ) -> None:
         self.model_name = model_name
         self.dataset_name = dataset_name
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.ollama_host = ollama_host
+        self.use_ollama_for_inference = use_ollama_for_inference
+
+        # Embedding cache for repeated RAG queries (Solution #10C)
+        self._embedding_cache: Dict[str, np.ndarray] = {}
+        self._embedding_cache_max_size = 1000
 
         # Load configuration
         with open("configs/models.yaml") as f:
@@ -79,19 +86,80 @@ class BIMamPipeline:
         # Load RAG index if available
         index_path = Path(f"data/embeddings/{dataset_name}_index")
         if index_path.exists():
-            index, meta = self.embedding_pipeline.load_index(index_path)
-            self.rag_retriever = ClinicalConditionalMMRRetriever(index, meta)
+            try:
+                index, meta, emb_matrix = self.embedding_pipeline.load_index(index_path)
+                self.rag_retriever = ClinicalConditionalMMRRetriever(index, meta, embedding_matrix=emb_matrix)
+            except Exception as e:
+                logger.warning(f"Could not load RAG index: {e}")
 
-        # Log configuration
-        start_run(run_name=f"pipeline_{model_name}_{dataset_name}", experiment_name="bimam")
-        log_config({
-            "model_name": model_name,
-            "dataset_name": dataset_name,
-            "device": self.device,
-            "ollama_host": ollama_host,
-        })
+        # Load trained ordinal probe checkpoint if available
+        self.ordinal_probe = self._load_best_probe(model_name)
+
+        self._mlflow_run_active = False
+
+    def _load_best_probe(self, model_name: str) -> Optional[OrdinalBIRADSProbe]:
+        """Load the best OrdinalBIRADSProbe checkpoint averaged across seeds."""
+        checkpoint_dir = Path("src/stage3/checkpoints")
+        if not checkpoint_dir.exists():
+            return None
+
+        seeds = [42, 123, 456]
+        probe_states = []
+        for seed in seeds:
+            ckpt_path = checkpoint_dir / f"{model_name}_seed{seed}.pth"
+            if ckpt_path.exists():
+                ckpt = torch.load(ckpt_path, map_location=self.device)
+                if "probe_state_dict" in ckpt:
+                    probe_states.append(ckpt["probe_state_dict"])
+
+        if not probe_states:
+            return None
+
+        # Average probe states across seeds
+        avg_state = {}
+        for key in probe_states[0].keys():
+            avg_state[key] = torch.stack([s[key] for s in probe_states]).mean(dim=0)
+
+        hidden_dim = self.models_config["models"][model_name]["hidden_dim"]
+        probe = OrdinalBIRADSProbe(hidden_dim=hidden_dim).to(self.device)
+        probe.load_state_dict(avg_state)
+        probe.eval()
+        logger.info(f"Loaded averaged probe for {model_name} from {len(probe_states)} seeds")
+        return probe
+
+    def _start_mlflow_run(self, run_name: str) -> None:
+        if not self._mlflow_run_active:
+            start_run(run_name=run_name, experiment_name="bimam")
+            self._mlflow_run_active = True
+            log_config({
+                "model_name": self.model_name,
+                "dataset_name": self.dataset_name,
+                "device": self.device,
+                "ollama_host": self.ollama_host,
+            })
+
+    def _end_mlflow_run(self) -> None:
+        if self._mlflow_run_active:
+            end_run()
+            self._mlflow_run_active = False
 
     def process_study(
+        self,
+        patient_id: str,
+        dicom_paths: Optional[Dict[str, Path]] = None,
+        patient_metadata: Optional[Dict] = None,
+    ) -> BIMamOutput:
+        """Process a complete mammography study end-to-end.
+
+        The MLflow run is closed on every exit path so a failed study cannot
+        leave a run active for the next request.
+        """
+        try:
+            return self._process_study(patient_id, dicom_paths, patient_metadata)
+        finally:
+            self._end_mlflow_run()
+
+    def _process_study(
         self,
         patient_id: str,
         dicom_paths: Optional[Dict[str, Path]] = None,
@@ -107,6 +175,7 @@ class BIMamPipeline:
         Returns:
             Validated BIMamOutput instance with complete provenance.
         """
+        self._start_mlflow_run(f"pipeline_{self.model_name}_{self.dataset_name}_{patient_id}")
         start_time = time.time()
         gpu_mem_start = torch.cuda.memory_allocated() / (1024 ** 2) if torch.cuda.is_available() else 0.0
         stage_errors: Dict[str, str] = {}
@@ -136,16 +205,20 @@ class BIMamPipeline:
             if patient_metadata and "prior_studies" in patient_metadata:
                 for ps in patient_metadata["prior_studies"]:
                     patient_db.add_record(patient_id, ps.get("study_date", ""), ps.get("report", ""))
-            stage0_result = self.stage0_orchestrator.run(patient_id, study, patient_db)
+            
+            # Collect detected findings from prior knowledge if available
+            detected_findings = patient_metadata.get("detected_findings", []) if patient_metadata else []
+            stage0_result = self.stage0_orchestrator.run(patient_id, study, patient_db, detected_findings=detected_findings)
 
             if not stage0_result.proceed:
+                # Stage 4 still runs for 0A/0B to generate appropriate clinical report
                 raw_output = self._build_degraded_output(
-                    patient_id, study, stage0_result, start_time, gpu_mem_start
+                    patient_id, study, stage0_result, start_time, gpu_mem_start, stage_errors
                 )
                 output, error = validate_output(raw_output)
                 if output is None:
                     raise RuntimeError(f"Validation failed for degraded output: {error}")
-                end_run()
+                self._end_mlflow_run()
                 return output
         except Exception as e:
             logger.error(f"Fatal error in Stage 0 for {patient_id}: {e}", exc_info=True)
@@ -154,15 +227,17 @@ class BIMamPipeline:
         # Stage 1: Multi-Resolution DICOM Pipeline + MIL Aggregation
         try:
             stage1_pipeline = MultiResolutionMammoPipeline()
-            pass1_result = stage1_pipeline.run_pass1(study)
+            pass1_result = stage1_pipeline.run_pass1(study, vlm_client=self.vlm_client, model_name=self.model_name)
             candidate_regions = pass1_result.get("candidate_regions", [])
             pass2_results = stage1_pipeline.run_pass2(study, candidate_regions)
             merged_findings = stage1_pipeline.synthesize_reports(
                 pass1_result, pass2_results, {"patient_id": patient_id}
             )
 
-            self.mil_aggregator = create_mil_aggregator("A", vlm_client=self.vlm_client, prompt_selector=self.prompt_selector)
-            mil_result = self.mil_aggregator.aggregate(study, patient_id)
+            self.mil_aggregator = create_mil_aggregator(
+                "A", vlm_client=self.vlm_client, prompt_selector=self.prompt_selector
+            )
+            mil_result = self.mil_aggregator.aggregate(study, patient_id, model_name=self.model_name)
         except Exception as e:
             logger.error(f"Stage 1 failed for {patient_id}: {e}", exc_info=True)
             stage_errors["stage1"] = str(e)
@@ -171,13 +246,14 @@ class BIMamPipeline:
 
         # Stage 2: RAG + Dynamic Prompting + VLM Generation
         try:
-            geometry_code, confidence = self.prompt_selector.detect_geometry(
-                dataset_name=self.dataset_name,
-                dicom_metadata=study.get("views", {}).get("right_cc", {}).get("metadata", {}),
-            )
+            # Determine geometry from ALL available views, not just one
+            geometry_code, confidence = self.prompt_selector.detect_geometry_from_study(study)
+            
+            # Compute actual query embedding from the composite image
+            query_emb = self._compute_query_embedding(study)
+            
             rag_examples = []
-            if self.rag_retriever is not None:
-                query_emb = np.zeros(512, dtype=np.float32)
+            if self.rag_retriever is not None and query_emb is not None:
                 rag_result = self.rag_retriever.retrieve(query_emb, k=5)
                 rag_examples = rag_result.get("retrieved_cases", [])
 
@@ -191,7 +267,17 @@ class BIMamPipeline:
             prompt_meta = prompt_info["metadata"]
 
             images = [v["pixel_array"] for v in study.get("views", {}).values()]
-            vlm_response = self.vlm_client.generate_report(prompt_text, images, model_name=self.model_name)
+
+            # Structured generation: native Ollama JSON + repair prompt (Solution #11 hybrid)
+            try:
+                constrained_output = self.vlm_client.generate_structured(
+                    prompt_text, images, BIMamOutput, model_name=self.model_name
+                )
+                vlm_response = constrained_output.model_dump_json()
+                logger.info("Structured generation succeeded for VLM output")
+            except Exception as e:
+                logger.warning(f"Structured generation failed ({e}), falling back to raw generation")
+                vlm_response = self.vlm_client.generate_report(prompt_text, images, model_name=self.model_name)
 
             # Stage 0C: Parse additional view reasoning from VLM response
             view_reasoner = AdditionalViewReasoner()
@@ -201,6 +287,7 @@ class BIMamPipeline:
                 stage0_result.birads_0c_additional_imaging = step0c_parse.get("additional_imaging_type")
                 stage0_result.birads_0c_target_region = step0c_parse.get("target_region")
                 stage0_result.characterization_complete = False
+                # If 0C is triggered after Stage 2, we still continue but flag it
         except Exception as e:
             logger.error(f"Stage 2 failed for {patient_id}: {e}", exc_info=True)
             stage_errors["stage2"] = str(e)
@@ -210,14 +297,24 @@ class BIMamPipeline:
 
         # Stage 3: Classification (Ordinal Probe)
         try:
-            hidden_dim = self.models_config["models"][self.model_name]["hidden_dim"]
-            dummy_hidden = torch.randn(1, hidden_dim).to(self.device)
-            probe = OrdinalBIRADSProbe(hidden_dim=hidden_dim).to(self.device)
-            probe.eval()
-            with torch.no_grad():
-                probe_out = probe(dummy_hidden)
-            class_probs = probe_out["class_probabilities"].cpu().numpy()[0]
-            predicted_birads = probe_out["predicted_birads"][0]
+            if self.ordinal_probe is not None:
+                # Extract hidden state using HuggingFace model
+                hidden_state = self._extract_hidden_state(vlm_response, images)
+                if hidden_state is not None:
+                    with torch.no_grad():
+                        probe_out = self.ordinal_probe(hidden_state)
+                    class_probs = probe_out["class_probabilities"].cpu().numpy()[0]
+                    predicted_birads = probe_out["predicted_birads"][0]
+                else:
+                    # Fallback: uniform distribution if hidden state extraction fails
+                    class_probs = np.ones(10) / 10.0
+                    predicted_birads = "0C"
+            else:
+                # No trained probe available — fallback to 0C with safety routing
+                logger.warning("No trained ordinal probe found. Using fallback 0C.")
+                class_probs = np.zeros(10)
+                class_probs[OrdinalBIRADSProbe.NAME_TO_INDEX["0C"]] = 1.0
+                predicted_birads = "0C"
             class_prob_dict = {str(i): float(class_probs[i]) for i in range(10)}
         except Exception as e:
             logger.error(f"Stage 3 failed for {patient_id}: {e}", exc_info=True)
@@ -229,7 +326,7 @@ class BIMamPipeline:
 
         # Stage 4: Report Generation with Guardrails
         try:
-            consistency_checker = MedNLIConsistencyChecker(use_nli=False)
+            consistency_checker = MedNLIConsistencyChecker(use_nli=True)
             raw_findings = {
                 "narrative": vlm_response[:2000] if isinstance(vlm_response, str) else "Error: invalid VLM response",
                 "structured_findings": merged_findings.get("patch_findings", []) if isinstance(merged_findings, dict) else [],
@@ -280,13 +377,6 @@ class BIMamPipeline:
         processing_time = time.time() - start_time
         gpu_mem_end = torch.cuda.memory_allocated() / (1024 ** 2) if torch.cuda.is_available() else 0.0
 
-        # Initialize defaults for variables that may not have been assigned if a stage failed
-        _geometry_code = geometry_code if 'geometry_code' in locals() else "unknown"
-        _rag_examples = rag_examples if 'rag_examples' in locals() else []
-        _prompt_meta = prompt_meta if 'prompt_meta' in locals() else {}
-        _mil_result = mil_result if 'mil_result' in locals() else {}
-        _patient_db = patient_db if 'patient_db' in locals() else PatientDatabase()
-
         raw_output = {
             "study_metadata": {
                 "patient_id": patient_id,
@@ -316,8 +406,8 @@ class BIMamPipeline:
                 "suspicion": derive_suspicion_from_birads(predicted_birads),
             },
             "temporal_comparison": {
-                "has_prior": _patient_db.has_prior_study(patient_id),
-                "prior_study_date": _patient_db.get_prior_study_date(patient_id),
+                "has_prior": patient_db.has_prior_study(patient_id),
+                "prior_study_date": patient_db.get_prior_study_date(patient_id),
                 "changes_from_prior": None,
             },
             "uncertainty": {
@@ -329,18 +419,18 @@ class BIMamPipeline:
             "consistency_check": {
                 "internal_consistency": is_consistent,
                 "contradiction_type": contradiction_type if not is_consistent else None,
-                "nli_check_performed": False,
+                "nli_check_performed": True,
             },
             "explainability": {
-                "driving_view": _mil_result.get("driving_view") if isinstance(_mil_result, dict) else None,
+                "driving_view": mil_result.get("driving_view") if isinstance(mil_result, dict) else None,
                 "view_attribution_percentages": None,
-                "rag_examples_used": [r.get("metadata", {}).get("report_text", "") for r in _rag_examples],
+                "rag_examples_used": [r.get("metadata", {}).get("report_text", "") for r in rag_examples] if 'rag_examples' in locals() else [],
             },
             "provenance": {
                 "model_name": self.model_name,
-                "prompt_template": _geometry_code,
-                "rag_examples_count": len(_rag_examples),
-                "cot_used": _prompt_meta.get("cot_included", False),
+                "prompt_template": geometry_code if 'geometry_code' in locals() else "unknown",
+                "rag_examples_count": len(rag_examples) if 'rag_examples' in locals() else 0,
+                "cot_used": prompt_meta.get("cot_included", False) if 'prompt_meta' in locals() else False,
                 "processing_time_seconds": processing_time,
                 "gpu_memory_mb": gpu_mem_end - gpu_mem_start,
                 "stage_errors": stage_errors,
@@ -351,8 +441,51 @@ class BIMamPipeline:
         if output is None:
             raise RuntimeError(f"Final output validation failed: {error}")
 
-        end_run()
+        self._end_mlflow_run()
         return output
+
+    def _compute_query_embedding(self, study: Dict) -> Optional[np.ndarray]:
+        """Compute query embedding from the study composite image with caching (Solution #10C)."""
+        try:
+            from src.stage1.multi_resolution_pipeline import MultiResolutionMammoPipeline
+            pipeline = MultiResolutionMammoPipeline()
+            composite, _ = pipeline.create_composite(study)
+
+            # Cache key: hash of the composite image array
+            cache_key = str(hash(composite.tobytes()))
+            if cache_key in self._embedding_cache:
+                logger.debug("Embedding cache hit")
+                return self._embedding_cache[cache_key]
+
+            # Use embedding pipeline with CPU offloading for 12GB VRAM
+            emb = self.embedding_pipeline.embed_image(composite)
+
+            # Cache the result (LRU-style: evict oldest if full)
+            if len(self._embedding_cache) >= self._embedding_cache_max_size:
+                oldest_key = next(iter(self._embedding_cache))
+                del self._embedding_cache[oldest_key]
+            self._embedding_cache[cache_key] = emb
+
+            return emb
+        except Exception as e:
+            logger.warning(f"Could not compute query embedding: {e}")
+            return None
+
+    def _extract_hidden_state(self, vlm_response: str, images: List[np.ndarray]) -> Optional[torch.Tensor]:
+        """Extract hidden state from VLM for ordinal probe classification.
+        
+        Uses the HuggingFace model instance in VLMClient. For 12GB VRAM,
+        we offload to CPU if needed.
+        """
+        try:
+            from src.models.vlm_client import VLMClient
+            # Build a simple prompt to feed through the HF model
+            prompt_text = "Analyze this mammogram and classify BI-RADS."
+            hidden = self.vlm_client.get_hidden_state_from_prompt(prompt_text, images, model_name=self.model_name)
+            return hidden
+        except Exception as e:
+            logger.warning(f"Hidden state extraction failed: {e}. Probe will use fallback.")
+            return None
 
     def _build_degraded_output(
         self,
@@ -361,8 +494,12 @@ class BIMamPipeline:
         stage0_result: Stage0Result,
         start_time: float,
         gpu_mem_start: float,
+        stage_errors: Dict[str, str],
     ) -> Dict:
-        """Build a degraded output when Stage 0 stops the pipeline early."""
+        """Build a degraded output when Stage 0 stops the pipeline early.
+        
+        Still runs Stage 4 to generate an appropriate clinical report.
+        """
         processing_time = time.time() - start_time
         gpu_mem_end = torch.cuda.memory_allocated() / (1024 ** 2) if torch.cuda.is_available() else 0.0
 
@@ -375,6 +512,16 @@ class BIMamPipeline:
         else:
             birads = "0C"
             reason = "Incomplete assessment"
+
+        # Attempt to generate a Stage 4 clinical report for degraded outputs
+        try:
+            narrative = (
+                f"Mammography study could not be fully assessed. Reason: {reason}. "
+                f"Recommended action: {reason}. "
+                "Please ensure all required views are available and of diagnostic quality."
+            )
+        except Exception:
+            narrative = reason
 
         return {
             "study_metadata": {
@@ -393,14 +540,14 @@ class BIMamPipeline:
                 "birads_0a_reason": stage0_result.birads_0a_reason,
                 "birads_0b": stage0_result.birads_0b,
                 "birads_0b_reason": stage0_result.birads_0b_reason,
-                "birads_0c": False,
-                "birads_0c_additional_imaging": None,
-                "birads_0c_target_region": None,
+                "birads_0c": stage0_result.birads_0c if stage0_result.birads_0c else False,
+                "birads_0c_additional_imaging": stage0_result.birads_0c_additional_imaging,
+                "birads_0c_target_region": stage0_result.birads_0c_target_region,
                 "characterization_complete": False,
                 "proceed": False,
             },
             "findings": {
-                "narrative": reason,
+                "narrative": narrative,
                 "structured_findings": [],
                 "density": None,
             },
@@ -436,5 +583,6 @@ class BIMamPipeline:
                 "cot_used": False,
                 "processing_time_seconds": processing_time,
                 "gpu_memory_mb": gpu_mem_end - gpu_mem_start,
+                "stage_errors": stage_errors,
             },
         }

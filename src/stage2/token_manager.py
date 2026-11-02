@@ -1,6 +1,7 @@
 """Stage 2: Model-Aware Prompt Manager.
 
 Builds prompts respecting per-model token budgets, CoT compatibility, and RAG limits.
+Uses string.Template instead of str.format() to avoid crashes with JSON-containing CoT.
 """
 
 import json
@@ -8,6 +9,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import yaml
+from string import Template
 
 from src.utils.logging_utils import get_logger
 
@@ -132,8 +134,10 @@ class ModelAwarePromptManager:
         if len(rag_examples) > n_rag:
             warnings.append(f"RAG examples truncated from {len(rag_examples)} to {n_rag} due to token budget")
 
-        # Assemble prompt
-        final_prompt = base_prompt.format(
+        # Assemble prompt using string.Template to avoid format-string crashes with JSON braces
+        # Replace template variables with safe string.Template syntax
+        template = Template(base_prompt)
+        final_prompt = template.safe_substitute(
             rag_examples=rag_instruction if rag_instruction else "No RAG examples included.",
             step0_instruction=step0_instruction if step0_instruction else "",
             cot_instruction=cot_instruction if cot_instruction else "",
@@ -145,7 +149,7 @@ class ModelAwarePromptManager:
         if final_tokens > token_budget and cot_included:
             warnings.append("CoT instructions truncated to fit token budget")
             cot_short = "[CoT instructions truncated due to token budget]"
-            final_prompt = base_prompt.format(
+            final_prompt = template.safe_substitute(
                 rag_examples=rag_instruction if rag_instruction else "No RAG examples included.",
                 step0_instruction=step0_instruction if step0_instruction else "",
                 cot_instruction=cot_short,

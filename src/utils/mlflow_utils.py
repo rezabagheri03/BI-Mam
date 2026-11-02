@@ -11,6 +11,8 @@ from mlflow.tracking import MlflowClient
 
 def start_run(run_name: str, experiment_name: str = "bimam", nested: bool = False) -> None:
     """Start an MLflow run with the given name."""
+    if mlflow.active_run() is not None:  # a killed request can leave a run open
+        mlflow.end_run()
     mlflow.set_experiment(experiment_name)
     mlflow.start_run(run_name=run_name, nested=nested)
 

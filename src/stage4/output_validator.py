@@ -4,10 +4,10 @@ Validates pipeline outputs against the structured schema, derives suspicion dete
 and enforces consistency checks.
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Literal, Optional, Tuple
 
-from pydantic import BaseModel, Field, field_validator, ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from src.stage4.consistency_checker import MedNLIConsistencyChecker
 from src.utils.logging_utils import get_logger
@@ -101,13 +101,14 @@ class Provenance(BaseModel):
     gpu_memory_mb: Optional[float] = None
     rag_examples_count: Optional[int] = None
     cot_used: Optional[bool] = None
+    stage_errors: Optional[Dict[str, str]] = None
 
 
 class StudyMetadata(BaseModel):
     patient_id: str
     study_date: Optional[str] = None
     available_views: List[Literal["right_cc", "left_cc", "right_mlo", "left_mlo"]]
-    processing_timestamp: str = Field(default_factory=lambda: datetime.utcnow().isoformat())
+    processing_timestamp: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"))
     is_proxy_label: bool = False
 
 
@@ -169,8 +170,11 @@ def validate_output(raw_dict: Dict[str, Any]) -> Tuple[Optional[BIMamOutput], Op
     # Overwrite suspicion deterministically before validation
     try:
         birads = raw_dict.get("assessment", {}).get("birads", "")
-        if birads:
+        if birads and isinstance(birads, str):
             raw_dict["assessment"]["suspicion"] = derive_suspicion_from_birads(birads)
+        else:
+            # If birads is empty or missing, set a safe default to avoid validation failure
+            raw_dict["assessment"]["suspicion"] = "incomplete"
     except Exception:
         pass
 

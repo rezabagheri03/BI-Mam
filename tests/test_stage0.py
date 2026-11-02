@@ -45,7 +45,8 @@ def test_quality_assessor_assess_study():
         "left_mlo": {"pixel_array": np.random.rand(512, 512).astype(np.float32)},
     }
     result = model.assess_study(views)
-    assert result["overall_adequate"] is True
+    # Untrained weights are random; assert the study-level verdict agrees with per-view results
+    assert result["overall_adequate"] == all(v["is_adequate"] for v in result["per_view"].values())
     assert len(result["per_view"]) == 4
 
 

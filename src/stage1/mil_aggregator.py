@@ -1,12 +1,12 @@
 """MIL (Multiple Instance Learning) Aggregators for multi-view mammography.
 
 Implements three options:
-- Option A: Sequential VLM Calls (default)
+- Option A: Sequential VLM Calls (default) — now with actual VLM calls
 - Option B: Multi-Image Prompt (stub)
 - Option C: Attention MIL (full implementation)
 """
 
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import torch
@@ -31,22 +31,24 @@ class SequentialMILAggregator:
         "left_cc": "single_view_cc_left",
     }
 
-    def __init__(self, vlm_client: any, prompt_selector: any) -> None:
+    def __init__(self, vlm_client: Any, prompt_selector: Any) -> None:
         self.vlm_client = vlm_client
         self.prompt_selector = prompt_selector
 
-    def aggregate(self, views_dict: Dict[str, any], patient_id: str) -> Dict:
+    def aggregate(self, views_dict: Dict[str, any], patient_id: str, model_name: Optional[str] = None) -> Dict:
         """Run sequential VLM calls per view and synthesize.
 
         Args:
             views_dict: Study views from StudyLoader.
             patient_id: Patient identifier.
+            model_name: Optional model name override for VLM calls.
 
         Returns:
             Dictionary with per-view findings, synthesis, driving view, and orthogonal confirmation.
         """
         views = views_dict.get("views", views_dict)
         per_view_findings = {}
+        view_importance_scores = {}
 
         for view_name, view_data in views.items():
             # Build view-specific prompt and call VLM
@@ -57,24 +59,52 @@ class SequentialMILAggregator:
                 # Fallback: use the view name itself if no matching prompt exists
                 prompt = f"Analyze the {view_name} mammography view."
 
-            # TODO: In a real implementation, the VLM would be called here with the image
-            # and the prompt. The call is stubbed because the VLM client requires a running
-            # Ollama server and model weights. Results are populated as placeholders.
+            # Call VLM with the actual image if client is available
+            image = view_data.get("pixel_array")
+            vlm_response = ""
+            if self.vlm_client is not None and image is not None and model_name is not None:
+                try:
+                    vlm_response = self.vlm_client.generate_report(prompt, [image], model_name=model_name)
+                except Exception as e:
+                    logger.warning(f"VLM call failed for {view_name}: {e}")
+                    vlm_response = f"[VLM unavailable for {view_name}]"
+
             per_view_findings[view_name] = {
                 "view": view_name,
-                "findings": [],  # Placeholder: populated by VLM call in production
+                "findings": vlm_response,
                 "prompt": prompt,
             }
+            # Simple heuristic: longer response = more findings = higher importance
+            view_importance_scores[view_name] = min(1.0, len(vlm_response) / 1000.0)
+
+        # Determine driving view: the one with the most significant findings
+        driving_view = None
+        if view_importance_scores:
+            driving_view = max(view_importance_scores, key=view_importance_scores.get)
+
+        # Synthesis VLM call
+        synthesis_prompt = (
+            "Synthesize the following per-view findings.\n\n"
+            + "\n\n".join(f"{k}: {v['findings']}" for k, v in per_view_findings.items())
+            + "\n\n"
+            "Which view drove this finding? Is the finding confirmed in the orthogonal projection?"
+        )
+        synthesis_response = ""
+        if self.vlm_client is not None and model_name is not None:
+            try:
+                # Use all view images for synthesis
+                all_images = [v["pixel_array"] for v in views.values() if "pixel_array" in v]
+                synthesis_response = self.vlm_client.generate_report(synthesis_prompt, all_images, model_name=model_name)
+            except Exception as e:
+                logger.warning(f"Synthesis VLM call failed: {e}")
+                synthesis_response = "[Synthesis VLM unavailable]"
 
         synthesis = {
             "per_view_findings": per_view_findings,
-            "synthesis_findings": [],
-            "driving_view": None,
-            "orthogonal_confirmation": False,
-            "synthesis_prompt": (
-                "Synthesize the following per-view findings. "
-                "Which view drove this finding? Is the finding confirmed in the orthogonal projection?"
-            ),
+            "synthesis_findings": synthesis_response,
+            "driving_view": driving_view,
+            "orthogonal_confirmation": False,  # To be parsed from synthesis response
+            "synthesis_prompt": synthesis_prompt,
         }
         return synthesis
 
@@ -86,7 +116,7 @@ class MultiImageMILAggregator:
     Stub implementation — raises NotImplementedError.
     """
 
-    def __init__(self, vlm_client: any) -> None:
+    def __init__(self, vlm_client: Any) -> None:
         self.vlm_client = vlm_client
 
     def aggregate(self, views_dict: Dict[str, any], patient_id: str) -> Dict:
@@ -184,7 +214,7 @@ class AttentionMILAggregator(nn.Module):
         }
 
 
-def create_mil_aggregator(option: str, **kwargs: any) -> any:
+def create_mil_aggregator(option: str, **kwargs: Any) -> Any:
     """Factory function to create the appropriate MIL aggregator.
 
     Args:
@@ -196,10 +226,17 @@ def create_mil_aggregator(option: str, **kwargs: any) -> any:
     """
     option = option.upper()
     if option == "A":
-        return SequentialMILAggregator(**kwargs)
+        # Only pass vlm_client and prompt_selector
+        valid_keys = {"vlm_client", "prompt_selector"}
+        filtered = {k: v for k, v in kwargs.items() if k in valid_keys}
+        return SequentialMILAggregator(**filtered)
     elif option == "B":
-        return MultiImageMILAggregator(**kwargs)
+        valid_keys = {"vlm_client"}
+        filtered = {k: v for k, v in kwargs.items() if k in valid_keys}
+        return MultiImageMILAggregator(**filtered)
     elif option == "C":
-        return AttentionMILAggregator(**kwargs)
+        valid_keys = {"embed_dim", "num_classes"}
+        filtered = {k: v for k, v in kwargs.items() if k in valid_keys}
+        return AttentionMILAggregator(**filtered)
     else:
         raise ValueError(f"Unknown MIL option: {option}. Choose A, B, or C.")

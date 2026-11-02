@@ -48,7 +48,13 @@ class Stage0Orchestrator:
         self.prior_checker = prior_checker
         self.view_reasoner = view_reasoner
 
-    def run(self, patient_id: str, views_dict: Dict[str, Any], patient_db: PatientDatabase) -> Stage0Result:
+    def run(
+        self,
+        patient_id: str,
+        views_dict: Dict[str, Any],
+        patient_db: PatientDatabase,
+        detected_findings: Optional[List[str]] = None,
+    ) -> Stage0Result:
         """Run all Stage 0 branches in sequence.
 
         1. Run Branch 0A (quality). If any view inadequate, return 0A immediately.
@@ -59,11 +65,13 @@ class Stage0Orchestrator:
             patient_id: Patient identifier.
             views_dict: Dictionary from StudyLoader (views and metadata).
             patient_db: Patient database for prior checking.
+            detected_findings: Optional list of finding descriptors from prior knowledge or screening.
 
         Returns:
             Stage0Result with all branch outcomes and proceed flag.
         """
         result = Stage0Result()
+        detected_findings = detected_findings or []
 
         # Branch 0A: Image Quality Assessment
         quality_results = self.quality_assessor.assess_study(views_dict.get("views", {}))
@@ -77,8 +85,11 @@ class Stage0Orchestrator:
             return result
 
         # Branch 0B: Prior Comparison
-        # Assume no detected findings yet at this stage (empty list)
-        prior_result = self.prior_checker.check(patient_id, detected_findings=[], patient_database=patient_db)
+        prior_result = self.prior_checker.check(
+            patient_id, 
+            detected_findings=detected_findings, 
+            patient_database=patient_db
+        )
         if prior_result.get("birads_0b", False):
             result.birads_0b = True
             result.birads_0b_reason = prior_result.get("reason", "Prior comparison required")

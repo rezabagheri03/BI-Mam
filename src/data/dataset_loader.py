@@ -89,7 +89,20 @@ class StudyLoader:
 
         # Search for DICOM files matching patient_id in dataset_path
         search_paths = list(self.dataset_path.rglob("*.dcm")) + list(self.dataset_path.rglob("*.DCM"))
-        patient_files = [p for p in search_paths if patient_id in str(p)]
+        
+        # Use exact match or basename match to avoid P1 matching P10
+        patient_files = []
+        for p in search_paths:
+            # Check if the filename (without extension) exactly matches patient_id
+            # or if patient_id is in the parent directory path as a standalone directory name
+            name = p.stem
+            parts = p.parent.parts
+            if name == patient_id or patient_id in parts:
+                patient_files.append(p)
+            # Also allow patient_id as a prefix of the filename followed by underscore or hyphen
+            # but NOT as a prefix of a longer number (e.g., P1 should not match P10)
+            elif name.startswith(patient_id + "_") or name.startswith(patient_id + "-"):
+                patient_files.append(p)
 
         # Heuristic mapping from DICOM metadata to view keys
         for file_path in patient_files:

@@ -7,7 +7,7 @@ name = "bimam"
 version = "1.0.0"
 description = "BI-Mam: Multi-Model AI Pipeline for Mammography Report Generation and BI-RADS Classification"
 readme = "README.md"
-requires-python = "==3.11.*"
+requires-python = ">=3.11"
 license = {text = "MIT"}
 authors = [
     {name = "BI-Mam Implementation Team"}

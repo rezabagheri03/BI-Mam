@@ -1,0 +1,66 @@
+{
+  "sample_valid_output.json": {
+    "description": "A minimal valid BIMamOutput for a normal BI-RADS 2 case",
+    "study_metadata": {
+      "patient_id": "TEST001",
+      "study_date": "2024-01-15",
+      "available_views": ["right_cc", "right_mlo", "left_cc", "left_mlo"],
+      "processing_timestamp": "2024-01-15T10:30:00Z",
+      "is_proxy_label": false
+    },
+    "image_quality": {
+      "overall_adequate": true,
+      "per_view_quality": {}
+    },
+    "completeness_assessment": {
+      "birads_0a": false,
+      "birads_0a_reason": null,
+      "birads_0b": false,
+      "birads_0b_reason": null,
+      "birads_0c": false,
+      "birads_0c_additional_imaging": null,
+      "birads_0c_target_region": null,
+      "characterization_complete": true,
+      "proceed": true
+    },
+    "findings": {
+      "narrative": "No suspicious masses, calcifications, or architectural distortions identified.",
+      "structured_findings": [],
+      "density": "B"
+    },
+    "assessment": {
+      "birads": "2",
+      "suspicion": "healthy"
+    },
+    "temporal_comparison": {
+      "has_prior": false,
+      "prior_study_date": null,
+      "changes_from_prior": null
+    },
+    "uncertainty": {
+      "prediction_set": ["2"],
+      "routing_decision": "auto_proceed",
+      "conformal_coverage_target": 0.90,
+      "class_probabilities": {"0": 0.01, "1": 0.02, "2": 0.85, "3": 0.08, "4": 0.02, "5": 0.01, "6": 0.0, "7": 0.0, "8": 0.01, "9": 0.0}
+    },
+    "consistency_check": {
+      "internal_consistency": true,
+      "contradiction_type": null,
+      "nli_check_performed": false
+    },
+    "explainability": {
+      "driving_view": null,
+      "view_attribution_percentages": null,
+      "rag_examples_used": []
+    },
+    "provenance": {
+      "model_name": "medgemma_4b",
+      "prompt_template": "four_view_composite",
+      "rag_examples_count": 0,
+      "cot_used": true,
+      "processing_time_seconds": 12.5,
+      "gpu_memory_mb": 256.0,
+      "stage_errors": {}
+    }
+  }
+}

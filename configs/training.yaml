@@ -1,4 +1,5 @@
 # Shared QLoRA Training Parameters for BI-Mam
+# Adapted for 12GB VRAM (RTX 5070): aggressive memory optimizations enabled
 
 lora:
   rank: 16
@@ -44,7 +45,13 @@ training:
   eval_steps: 50
   save_steps: 50
 
-# Loss weights
+  # 12GB VRAM optimizations
+  gradient_checkpointing: true
+  cpu_offload_optimizer: false
+  # Run one model at a time to avoid OOM
+  sequential_model_training: true
+
+# Loss weights — top-level per specification
 loss:
   focal_gamma: 2.0
   hybrid_weight_focal: 0.5

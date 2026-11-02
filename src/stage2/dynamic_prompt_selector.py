@@ -49,7 +49,7 @@ class DynamicPromptSelector:
         image_path: Optional[Path] = None,
         dataset_name: Optional[str] = None,
         dicom_metadata: Optional[Dict] = None,
-        image_array: Optional[any] = None,
+        image_array: Optional[Any] = None,
     ) -> Tuple[str, str]:
         """Detect image geometry using three-priority logic.
 
@@ -71,7 +71,6 @@ class DynamicPromptSelector:
                         return code, "dicom_metadata"
 
             # If we have multiple views indicated in metadata, we might infer composite
-            # For simplicity, if ViewPosition is missing but we have 4 views, use composite
             n_views = dicom_metadata.get("n_views", 1)
             if n_views == 4:
                 return "four_view_composite", "dicom_metadata"
@@ -114,6 +113,48 @@ class DynamicPromptSelector:
                 return "single_view_cc_right", "aspect_ratio_fallback"
 
         # Ultimate fallback
+        return "four_view_composite", "aspect_ratio_fallback"
+
+    def detect_geometry_from_study(self, study: Dict[str, Any]) -> Tuple[str, str]:
+        """Detect geometry from a complete study dictionary (all views).
+        
+        This is the correct method to use in the pipeline, as it examines all available views
+        rather than just one DICOM metadata record.
+        
+        Returns:
+            (geometry_code, detection_confidence)
+        """
+        views = study.get("views", {})
+        available_views = list(views.keys())
+        
+        if len(available_views) == 4:
+            return "four_view_composite", "dicom_metadata"
+        elif len(available_views) == 2:
+            if all("cc" in v for v in available_views):
+                return "bilateral_cc", "dicom_metadata"
+            if all("mlo" in v for v in available_views):
+                return "bilateral_mlo", "dicom_metadata"
+            # Mixed 2-view: return single view for the first one (conservative)
+            return available_views[0], "dicom_metadata"
+        elif len(available_views) == 1:
+            view = available_views[0]
+            if view in GEOMETRY_CODES:
+                return view, "dicom_metadata"
+            # Fallback mapping
+            if "cc" in view and "right" in view:
+                return "single_view_cc_right", "dicom_metadata"
+            if "cc" in view and "left" in view:
+                return "single_view_cc_left", "dicom_metadata"
+            if "mlo" in view and "right" in view:
+                return "single_view_mlo_right", "dicom_metadata"
+            if "mlo" in view and "left" in view:
+                return "single_view_mlo_left", "dicom_metadata"
+        
+        # Dataset heuristic fallback
+        dataset_name = study.get("dataset_name", "")
+        if dataset_name and "vindr" in str(dataset_name).lower():
+            return "four_view_composite", "dataset_heuristic"
+        
         return "four_view_composite", "aspect_ratio_fallback"
 
     def get_prompt(self, geometry_code: str) -> str:

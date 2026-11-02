@@ -21,6 +21,8 @@ models:
       - "down_proj"
     hidden_dim: 2560
     max_new_tokens: 1024
+    # 12GB VRAM: use Q4_K_M quantization in Ollama
+    ollama_quantization: "q4_k_m"
 
   llava_med_7b:
     display_name: "LLaVA-Med 7B"
@@ -36,6 +38,7 @@ models:
       - "v_proj"
     hidden_dim: 4096
     max_new_tokens: 512
+    ollama_quantization: "q4_k_m"
 
   qwen25_vl_7b:
     display_name: "Qwen2.5-VL 7B"
@@ -56,6 +59,7 @@ models:
       - "down_proj"
     hidden_dim: 3584
     max_new_tokens: 1024
+    ollama_quantization: "q4_k_m"
 
 # Fallback embedding model configuration
 embedding_model:
@@ -65,6 +69,8 @@ embedding_model:
   fallback_hf_id: "microsoft/BiomedCLIP-PubMedBERT_256-vit_base_patch16_224"
   image_size: 224
   embed_dim: 512
+  # 12GB VRAM: run embeddings on CPU by default if GPU memory is tight
+  device_preference: "cpu"
 
 # NLI model for consistency checking
 nli_model:
