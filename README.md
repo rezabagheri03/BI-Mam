@@ -82,6 +82,11 @@ patient data leaves the machine. API endpoints behind it: `/process-study`, `/pr
 `/history`, `/admin/artifacts`, plus the existing `/process`, `/health`, `/models`,
 `/calibrate`.
 
+![BI-Mam study report and intake frames](docs/screenshots/study-en.png)
+
+Persian interface: [docs/screenshots/study-fa.png](docs/screenshots/study-fa.png) ·
+mobile: [docs/screenshots/study-mobile.png](docs/screenshots/study-mobile.png)
+
 ## Quickstart (Linux / Docker)
 
 ```bash

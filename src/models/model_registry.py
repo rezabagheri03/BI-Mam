@@ -38,7 +38,7 @@ class ModelRegistry:
         """Check runtime status of all models via Ollama API."""
         import requests
         try:
-            resp = requests.get(f"{ollama_host.rstrip('/')}/api/tags", timeout=10)
+            resp = requests.get(f"{ollama_host.rstrip('/')}/api/tags", timeout=3)
             resp.raise_for_status()
             ollama_models = {m["name"]: m for m in resp.json().get("models", [])}
         except Exception as e:

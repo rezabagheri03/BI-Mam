@@ -10,7 +10,12 @@
     },
     "image_quality": {
       "overall_adequate": true,
-      "per_view_quality": {}
+      "per_view_quality": {
+        "right_cc": { "quality_class": "adequate", "is_adequate": true, "confidence": 0.97 },
+        "left_cc": { "quality_class": "adequate", "is_adequate": true, "confidence": 0.95 },
+        "right_mlo": { "quality_class": "adequate", "is_adequate": true, "confidence": 0.94 },
+        "left_mlo": { "quality_class": "adequate", "is_adequate": true, "confidence": 0.96 }
+      }
     },
     "completeness_assessment": {
       "birads_0a": false,
@@ -24,7 +29,7 @@
       "proceed": true
     },
     "findings": {
-      "narrative": "No suspicious masses, calcifications, or architectural distortions identified.",
+      "narrative": "No suspicious masses, calcifications, or architectural distortions identified. The breasts are symmetrically dense with no focal asymmetry.",
       "structured_findings": [],
       "density": "B"
     },
@@ -40,17 +45,28 @@
     "uncertainty": {
       "prediction_set": ["2"],
       "routing_decision": "auto_proceed",
-      "conformal_coverage_target": 0.90,
-      "class_probabilities": {"0": 0.01, "1": 0.02, "2": 0.85, "3": 0.08, "4": 0.02, "5": 0.01, "6": 0.0, "7": 0.0, "8": 0.01, "9": 0.0}
+      "conformal_coverage_target": 0.9,
+      "class_probabilities": {
+        "0": 0.01,
+        "1": 0.06,
+        "2": 0.83,
+        "3": 0.07,
+        "4": 0.02,
+        "5": 0.01,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 0.0,
+        "9": 0.0
+      }
     },
     "consistency_check": {
       "internal_consistency": true,
       "contradiction_type": null,
-      "nli_check_performed": false
+      "nli_check_performed": true
     },
     "explainability": {
-      "driving_view": null,
-      "view_attribution_percentages": null,
+      "driving_view": "right_cc",
+      "view_attribution_percentages": { "right_cc": 0.34, "left_cc": 0.28, "right_mlo": 0.2, "left_mlo": 0.18 },
       "rag_examples_used": []
     },
     "provenance": {
@@ -58,8 +74,8 @@
       "prompt_template": "four_view_composite",
       "rag_examples_count": 0,
       "cot_used": true,
-      "processing_time_seconds": 12.5,
-      "gpu_memory_mb": 256.0,
+      "processing_time_seconds": 18.4,
+      "gpu_memory_mb": 6832.0,
       "stage_errors": {}
     }
   }

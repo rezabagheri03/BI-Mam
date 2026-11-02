@@ -1,4 +1,4 @@
-/* BI-Mam workspace: local, dependency-free frontend for the FastAPI app. */
+/* BI-Mam workstation: local, dependency-free frontend. */
 "use strict";
 
 const VIEW_ORDER = ["right_cc", "left_cc", "right_mlo", "left_mlo"];
@@ -11,28 +11,76 @@ const MODEL_NAMES = {
 
 const I18N = {
   en: {
-    tagline: "Local mammography report workspace",
-    checking: "Checking models…",
+    subtitle: "Mammography workstation",
+    checking: "Checking",
     model: "Model",
-    tabStudy: "New study",
+    tabStudy: "Study",
     tabHistory: "History",
     tabAdmin: "Admin",
-    dropTitle: "Drop DICOM files here",
-    dropHint: "1–4 views · CC and MLO · right and left",
-    browse: "Choose files",
-    loadSample: "Load example report",
+    intake: "Study intake",
+    viewsHint: "1–4 views",
+    viewsCount: "{n} views",
     run: "Run analysis",
-    running: "Running… {s}s",
+    running: "Analyzing · {s}s",
     clear: "Clear",
-    localOnly: "Everything runs on this machine. No image or report data is uploaded to any external service.",
-    emptyTitle: "No report yet",
-    emptyBody: "Add DICOM images and run the analysis, or load the example report to see the layout.",
-    statusOnline: "{n} model(s) ready",
-    statusOffline: "Ollama offline — degraded output",
-    statusError: "API unreachable",
+    sample: "Load example report",
+    privacy: "Local only — no image or report leaves this machine.",
+    emptyKicker: "No study loaded",
+    emptyTitle: "Awaiting a study.",
+    emptyBody: "Drop DICOM files into the four frames, or load the example report to see the layout.",
+    loadingKicker: "Analyzing study",
+    loadingTitle: "Reading the images.",
+    loadingNote: "Local inference · no external calls",
+    elapsed: "{s}s elapsed",
+    sheetKicker: "Mammography · BI-RADS assessment",
+    sheetTitle: "Study report",
+    patient: "Patient",
+    study: "Study",
+    reportId: "Report",
+    birads: "BI-RADS",
+    suspicion: "Suspicion",
+    routing: "Routing",
+    predictionSet: "Prediction set",
+    coverage: "Coverage target",
+    downloadJson: "Download JSON",
+    findings: "Findings",
+    density: "Density",
+    quality: "Image quality",
+    completeness: "Completeness",
+    uncertainty: "Uncertainty",
+    consistency: "Consistency",
+    explainability: "Explainability",
+    provenance: "Provenance",
+    probabilities: "Class probabilities",
+    yes: "Yes",
+    no: "No",
+    proceed: "Proceed",
+    adequate: "Adequate",
+    inadequate: "Inadequate",
+    suspicionMap: {
+      healthy: "Healthy",
+      benign: "Benign",
+      probably_benign: "Probably benign",
+      suspicious: "Suspicious",
+      highly_suspicious: "Highly suspicious",
+      incomplete: "Incomplete",
+    },
+    none: "None",
+    notAvailable: "Not available",
+    structured: "Structured findings",
+    noFindings: "No structured findings returned.",
+    internalConsistency: "Internal consistency",
+    contradiction: "Contradiction",
+    nli: "NLI check",
+    drivingView: "Driving view",
+    ragExamples: "RAG examples",
+    cot: "Chain of thought",
+    latency: "Latency",
+    gpu: "GPU memory",
+    stageErrors: "Stage errors",
+    validationCaveat: "Research prototype. Not for autonomous diagnosis — every report requires radiologist review.",
     historyTitle: "Saved studies",
-    historySubtitle: "Reports stored on this machine under data/reports.",
-    search: "Search",
+    historySubtitle: "Reports are kept on this machine under data/reports.",
     searchPlaceholder: "Patient or BI-RADS",
     refresh: "Refresh",
     colWhen: "When",
@@ -41,62 +89,31 @@ const I18N = {
     colRouting: "Routing",
     colModel: "Model",
     colActions: "Actions",
-    colArtifact: "Artifact",
-    colPath: "Path",
-    colStatus: "Status",
-    colSize: "Size",
-    historyEmptyTitle: "No saved studies",
+    open: "Open",
+    delete: "Delete",
+    confirmDelete: "Delete this saved report?",
+    historyEmpty: "No saved studies yet.",
+    historyEmptyKicker: "Nothing saved",
     historyEmptyBody: "Reports you generate appear here automatically.",
     artifactsTitle: "Pipeline artifacts",
     artifactsSubtitle: "Splits, indexes, calibration and checkpoints on disk.",
     calibrationTitle: "Conformal calibration",
-    calibrationSubtitle: "Recalibrates prediction sets from validation predictions. Requires the admin token from .env.",
+    calibrationSubtitle: "Rebuild prediction sets from validation predictions. Requires the admin token from .env.",
     dataset: "Dataset",
     adminToken: "Admin token",
     runCalibration: "Run calibration",
-    downloadJson: "Download JSON",
-    open: "Open",
-    delete: "Delete",
-    confirmDelete: "Delete this saved report?",
-    reportTitle: "Study report",
-    birads: "BI-RADS",
-    suspicion: "Suspicion",
-    routing: "Routing",
-    predictionSet: "Prediction set",
-    coverage: "Coverage target",
-    qualityTitle: "Image quality",
-    qualityOverall: "Overall",
-    adequate: "Adequate",
-    inadequate: "Inadequate",
-    completenessTitle: "Completeness",
-    findingsTitle: "Findings",
-    density: "Density",
-    uncertaintyTitle: "Uncertainty",
-    consistencyTitle: "Consistency",
-    explainTitle: "Explainability",
-    provenanceTitle: "Provenance",
-    drivingView: "Driving view",
-    ragExamples: "RAG examples",
-    cot: "Chain of thought",
-    latency: "Latency",
-    gpu: "GPU memory",
-    stageErrors: "Stage errors",
-    internalConsistency: "Internal consistency",
-    contradiction: "Contradiction",
-    nli: "NLI check",
-    yes: "Yes",
-    no: "No",
-    none: "None",
-    notAvailable: "Not available",
-    structuredFindings: "Structured findings",
-    noFindings: "No structured findings returned.",
+    found: "Present",
+    missing: "Missing",
+    noArtifacts: "Nothing found yet — run preprocessing, indexing or training first.",
+    statusOnline: "{n} models ready",
+    statusOffline: "Ollama offline",
+    statusError: "API unreachable",
     sampleLoaded: "Example report loaded",
     runDone: "Report generated",
     runFailed: "Processing failed",
     previewFailed: "Could not read that DICOM",
     maxFiles: "A study has at most 4 views",
-    replacedView: "Replaced the existing {view} view",
-    viewRemoved: "View removed",
+    replacedView: "Replaced the {view} view",
     historyLoaded: "History refreshed",
     reportLoaded: "Saved report loaded",
     reportDeleted: "Report deleted",
@@ -105,14 +122,7 @@ const I18N = {
     calibrationDone: "Calibration finished",
     calibrationFailed: "Calibration failed",
     tokenRequired: "Enter the admin token",
-    noArtifacts: "Nothing found yet — run preprocessing, indexing or training first.",
-    found: "Found",
-    missing: "Missing",
-    views: "Views",
-    patient: "Patient",
-    studyDate: "Study date",
-    reportId: "Report id",
-    routingDecision: {
+    routes: {
       auto_proceed: "Auto proceed",
       radiologist_review_recommended: "Review recommended",
       radiologist_review_required: "Review required",
@@ -130,31 +140,78 @@ const I18N = {
       right_mlo: "Right MLO",
       left_mlo: "Left MLO",
     },
-    validationCaveat: "Research prototype. Not for autonomous diagnosis — every report requires radiologist review.",
   },
   fa: {
-    tagline: "فضای کار محلی گزارش ماموگرافی",
-    checking: "بررسی مدل‌ها…",
+    subtitle: "ایستگاه ماموگرافی",
+    checking: "بررسی",
     model: "مدل",
-    tabStudy: "مطالعه جدید",
+    tabStudy: "مطالعه",
     tabHistory: "تاریخچه",
     tabAdmin: "مدیریت",
-    dropTitle: "فایل‌های DICOM را اینجا رها کنید",
-    dropHint: "۱ تا ۴ نما · CC و MLO · راست و چپ",
-    browse: "انتخاب فایل",
-    loadSample: "نمونه گزارش",
+    intake: "پذیرش مطالعه",
+    viewsHint: "۱ تا ۴ نما",
+    viewsCount: "{n} نما",
     run: "اجرای تحلیل",
-    running: "در حال اجرا… {s} ثانیه",
+    running: "در حال تحلیل · {s} ثانیه",
     clear: "پاک کردن",
-    localOnly: "همه‌چیز روی همین رایانه اجرا می‌شود؛ هیچ تصویر یا گزارشی به سرویس بیرونی ارسال نمی‌شود.",
-    emptyTitle: "هنوز گزارشی نیست",
-    emptyBody: "تصاویر DICOM را اضافه و تحلیل را اجرا کنید، یا گزارش نمونه را بارگذاری کنید.",
-    statusOnline: "{n} مدل آماده است",
-    statusOffline: "Ollama در دسترس نیست — خروجی محدود",
-    statusError: "ارتباط با API برقرار نشد",
+    sample: "بارگذاری گزارش نمونه",
+    privacy: "محلی — هیچ تصویر یا گزارشی از این دستگاه خارج نمی‌شود.",
+    emptyKicker: "مطالعه‌ای بارگذاری نشده",
+    emptyTitle: "در انتظار مطالعه.",
+    emptyBody: "فایل‌های DICOM را در چهار کادر رها کنید یا گزارش نمونه را بارگذاری کنید.",
+    loadingKicker: "تحلیل مطالعه",
+    loadingTitle: "در حال خواندن تصاویر.",
+    loadingNote: "استنتاج محلی · بدون تماس بیرونی",
+    elapsed: "{s} ثانیه",
+    sheetKicker: "ماموگرافی · ارزیابی BI-RADS",
+    sheetTitle: "گزارش مطالعه",
+    patient: "بیمار",
+    study: "مطالعه",
+    reportId: "گزارش",
+    birads: "BI-RADS",
+    suspicion: "شک",
+    routing: "مسیر ارجاع",
+    predictionSet: "مجموعه پیش‌بینی",
+    coverage: "هدف پوشش",
+    downloadJson: "دریافت JSON",
+    findings: "یافته‌ها",
+    density: "تراکم",
+    quality: "کیفیت تصویر",
+    completeness: "کامل بودن",
+    uncertainty: "عدم قطعیت",
+    consistency: "سازگاری",
+    explainability: "تفسیرپذیری",
+    provenance: "منشأ",
+    probabilities: "احتمال کلاس‌ها",
+    yes: "بله",
+    no: "خیر",
+    proceed: "ادامه",
+    adequate: "قابل قبول",
+    inadequate: "نامناسب",
+    suspicionMap: {
+      healthy: "سالم",
+      benign: "خوش‌خیم",
+      probably_benign: "احتمالاً خوش‌خیم",
+      suspicious: "مشکوک",
+      highly_suspicious: "بسیار مشکوک",
+      incomplete: "ناقص",
+    },
+    none: "هیچ",
+    notAvailable: "ناموجود",
+    structured: "یافته‌های ساختاریافته",
+    noFindings: "یافته ساختاریافته‌ای برگشت داده نشد.",
+    internalConsistency: "سازگاری داخلی",
+    contradiction: "تناقض",
+    nli: "بررسی NLI",
+    drivingView: "نمای تعیین‌کننده",
+    ragExamples: "نمونه‌های RAG",
+    cot: "زنجیره استدلال",
+    latency: "زمان پردازش",
+    gpu: "حافظه GPU",
+    stageErrors: "خطاهای مرحله",
+    validationCaveat: "نمونه پژوهشی؛ برای تشخیص خودکار نیست — هر گزارش نیازمند بازبینی رادیولوژیست است.",
     historyTitle: "مطالعات ذخیره‌شده",
-    historySubtitle: "گزارش‌ها روی همین رایانه در data/reports ذخیره می‌شوند.",
-    search: "جستجو",
+    historySubtitle: "گزارش‌ها روی همین دستگاه در data/reports نگهداری می‌شوند.",
     searchPlaceholder: "بیمار یا BI-RADS",
     refresh: "به‌روزرسانی",
     colWhen: "زمان",
@@ -163,62 +220,31 @@ const I18N = {
     colRouting: "مسیر ارجاع",
     colModel: "مدل",
     colActions: "عملیات",
-    colArtifact: "مصنوع",
-    colPath: "مسیر",
-    colStatus: "وضعیت",
-    colSize: "حجم",
-    historyEmptyTitle: "مطالعه‌ای ذخیره نشده",
+    open: "باز کردن",
+    delete: "حذف",
+    confirmDelete: "این گزارش حذف شود؟",
+    historyEmpty: "هنوز مطالعه‌ای ذخیره نشده است.",
+    historyEmptyKicker: "چیزی ذخیره نشده",
     historyEmptyBody: "گزارش‌های تولیدشده به‌صورت خودکار اینجا ظاهر می‌شوند.",
     artifactsTitle: "مصنوعات خط لوله",
     artifactsSubtitle: "تقسیم‌بندی‌ها، ایندکس‌ها، کالیبراسیون و چک‌پوینت‌ها روی دیسک.",
     calibrationTitle: "کالیبراسیون Conformal",
-    calibrationSubtitle: "مجموعه‌های پیش‌بینی را از داده‌های اعتبارسنجی بازکالیبره می‌کند. توکن مدیر از .env لازم است.",
+    calibrationSubtitle: "بازسازی مجموعه‌های پیش‌بینی از داده‌های اعتبارسنجی. توکن مدیر از .env لازم است.",
     dataset: "مجموعه داده",
     adminToken: "توکن مدیر",
     runCalibration: "اجرای کالیبراسیون",
-    downloadJson: "دریافت JSON",
-    open: "باز کردن",
-    delete: "حذف",
-    confirmDelete: "این گزارش ذخیره‌شده حذف شود؟",
-    reportTitle: "گزارش مطالعه",
-    birads: "BI-RADS",
-    suspicion: "شک",
-    routing: "مسیر ارجاع",
-    predictionSet: "مجموعه پیش‌بینی",
-    coverage: "هدف پوشش",
-    qualityTitle: "کیفیت تصویر",
-    qualityOverall: "کلی",
-    adequate: "قابل قبول",
-    inadequate: "نامناسب",
-    completenessTitle: "کامل بودن",
-    findingsTitle: "یافته‌ها",
-    density: "تراکم",
-    uncertaintyTitle: "عدم قطعیت",
-    consistencyTitle: "سازگاری",
-    explainTitle: "تفسیرپذیری",
-    provenanceTitle: "منشأ",
-    drivingView: "نمای تعیین‌کننده",
-    ragExamples: "نمونه‌های RAG",
-    cot: "زنجیره استدلال",
-    latency: "زمان پردازش",
-    gpu: "حافظه GPU",
-    stageErrors: "خطاهای مرحله",
-    internalConsistency: "سازگاری داخلی",
-    contradiction: "تناقض",
-    nli: "بررسی NLI",
-    yes: "بله",
-    no: "خیر",
-    none: "هیچ",
-    notAvailable: "ناموجود",
-    structuredFindings: "یافته‌های ساختاریافته",
-    noFindings: "یافته ساختاریافته‌ای برگشت داده نشد.",
+    found: "موجود",
+    missing: "ناموجود",
+    noArtifacts: "چیزی یافت نشد — ابتدا پیش‌پردازش، ایندکس یا آموزش را اجرا کنید.",
+    statusOnline: "{n} مدل آماده",
+    statusOffline: "Ollama آفلاین",
+    statusError: "API در دسترس نیست",
     sampleLoaded: "گزارش نمونه بارگذاری شد",
     runDone: "گزارش تولید شد",
     runFailed: "پردازش ناموفق بود",
     previewFailed: "خواندن این DICOM ممکن نشد",
     maxFiles: "هر مطالعه حداکثر ۴ نما دارد",
     replacedView: "نمای {view} جایگزین شد",
-    viewRemoved: "نما حذف شد",
     historyLoaded: "تاریخچه به‌روز شد",
     reportLoaded: "گزارش ذخیره‌شده بارگذاری شد",
     reportDeleted: "گزارش حذف شد",
@@ -227,14 +253,7 @@ const I18N = {
     calibrationDone: "کالیبراسیون انجام شد",
     calibrationFailed: "کالیبراسیون ناموفق بود",
     tokenRequired: "توکن مدیر را وارد کنید",
-    noArtifacts: "چیزی یافت نشد — ابتدا پیش‌پردازش، ایندکس یا آموزش را اجرا کنید.",
-    found: "موجود",
-    missing: "ناموجود",
-    views: "نماها",
-    patient: "بیمار",
-    studyDate: "تاریخ مطالعه",
-    reportId: "شناسه گزارش",
-    routingDecision: {
+    routes: {
       auto_proceed: "ادامه خودکار",
       radiologist_review_recommended: "بازبینی توصیه می‌شود",
       radiologist_review_required: "بازبینی لازم است",
@@ -252,7 +271,6 @@ const I18N = {
       right_mlo: "راست MLO",
       left_mlo: "چپ MLO",
     },
-    validationCaveat: "نمونه پژوهشی؛ برای تشخیص خودکار نیست — هر گزارش نیازمند بازبینی رادیولوژیست است.",
   },
 };
 
@@ -262,7 +280,9 @@ const state = {
   status: null,
   slots: [],
   report: null,
+  lastReport: null,
   history: [],
+  artifacts: [],
   busy: false,
 };
 
@@ -286,7 +306,6 @@ function el(tag, attrs = {}, children = []) {
     else if (key === "text") node.textContent = value;
     else if (key === "dataset") Object.assign(node.dataset, value);
     else if (key.startsWith("on") && typeof value === "function") node.addEventListener(key.slice(2), value);
-    else if (key === "html") node.innerHTML = value; // only used with trusted static markup
     else node.setAttribute(key, value);
   }
   for (const child of [].concat(children)) {
@@ -296,9 +315,12 @@ function el(tag, attrs = {}, children = []) {
   return node;
 }
 
-function toast(message, kind = "info") {
+function toast(message, kind = "") {
   const host = $("#toasts");
-  const node = el("div", { class: `toast ${kind}` }, [el("span", { class: "dot" }), el("span", { text: message })]);
+  const node = el("div", { class: `toast ${kind}` }, [
+    el("span", { class: "mark" }),
+    el("span", { text: message }),
+  ]);
   host.append(node);
   setTimeout(() => {
     node.classList.add("is-leaving");
@@ -333,42 +355,35 @@ function applyLanguage(lang) {
   document.querySelectorAll("[data-i18n-placeholder]").forEach((node) => {
     node.setAttribute("placeholder", t(node.dataset.i18nPlaceholder));
   });
-  document.querySelectorAll(".lang-toggle button").forEach((button) => {
-    const active = button.dataset.lang === lang;
-    button.classList.toggle("is-active", active);
-    button.setAttribute("aria-pressed", String(active));
+  document.querySelectorAll(".lang button").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.lang === lang));
   });
   renderStatus();
   renderModelOptions();
-  renderSlots();
+  renderFrames();
   renderReport(state.report);
   renderHistory();
+  renderArtifacts();
 }
 
 /* ---------------- status & models ---------------- */
 
 function renderStatus() {
   const pill = $("#status-pill");
-  const text = $("#status-text");
   if (!state.status) return;
   if (state.status.error) {
     pill.dataset.state = "error";
-    text.textContent = t("statusError");
+    $("#status-text").textContent = t("statusError");
     pill.title = state.status.error;
     return;
   }
   const available = state.status.available_models || [];
-  if (available.length > 0) {
-    pill.dataset.state = "online";
-    text.textContent = t("statusOnline", { n: available.length });
-  } else {
-    pill.dataset.state = "offline";
-    text.textContent = t("statusOffline");
-  }
+  pill.dataset.state = available.length > 0 ? "online" : "offline";
+  $("#status-text").textContent = available.length > 0 ? t("statusOnline", { n: available.length }) : t("statusOffline");
 }
 
 function humanizeModel(name) {
-  return MODEL_NAMES[name] || String(name).replace(/_/g, " ");
+  return MODEL_NAMES[name] || String(name || "").replace(/_/g, " ");
 }
 
 function renderModelOptions() {
@@ -376,9 +391,7 @@ function renderModelOptions() {
   if (!select || state.models.length === 0) return;
   const current = select.value || state.models[0];
   select.textContent = "";
-  for (const name of state.models) {
-    select.append(el("option", { value: name, text: humanizeModel(name) }));
-  }
+  for (const name of state.models) select.append(el("option", { value: name, text: humanizeModel(name) }));
   if (state.models.includes(current)) select.value = current;
 }
 
@@ -395,12 +408,15 @@ async function loadHealth() {
   }
 }
 
-/* ---------------- uploads & previews ---------------- */
+/* ---------------- intake frames ---------------- */
 
 function viewLabel(view) {
-  // Dynamic lookup so the label follows the current language.
   const dict = I18N[state.lang] || I18N.en;
   return (dict.viewName && dict.viewName[view]) || view;
+}
+
+function openPicker() {
+  $("#file-input").click();
 }
 
 async function previewFile(file) {
@@ -412,87 +428,120 @@ async function previewFile(file) {
 async function addFiles(fileList) {
   const files = Array.from(fileList || []).filter((file) => file.size > 0);
   if (files.length === 0) return;
-  const room = 4 - state.slots.length;
-  if (files.length > room) toast(t("maxFiles"), "error");
-
-  for (const file of files.slice(0, Math.max(room, 0))) {
+  for (const file of files) {
     try {
       const info = await previewFile(file);
       const slot = {
-        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         file,
         view: info.view_key,
         preview: `data:image/png;base64,${info.png_base64}`,
         patient: info.patient_id,
-        studyDate: info.study_date,
       };
       const existing = state.slots.findIndex((item) => item.view === slot.view);
+      if (existing < 0 && state.slots.length >= 4) {
+        toast(t("maxFiles"), "error");
+        continue;
+      }
       if (existing >= 0) {
         state.slots[existing] = slot;
         toast(t("replacedView", { view: viewLabel(slot.view) }));
       } else {
         state.slots.push(slot);
-        state.slots.sort((a, b) => VIEW_ORDER.indexOf(a.view) - VIEW_ORDER.indexOf(b.view));
       }
     } catch (error) {
-      toast(`${file.name}: ${error.message || t("previewFailed")}`, "error");
+      toast(`${file.name} — ${t("previewFailed")}`, "error");
     }
   }
-  renderSlots();
+  renderFrames();
+  syncActions();
 }
 
-function renderSlots() {
-  const host = $("#slots");
-  host.textContent = "";
-  for (const slot of state.slots) {
-    const select = el(
-      "select",
-      {
-        "aria-label": "View",
-        onchange: (event) => {
-          slot.view = event.target.value;
-          state.slots.sort((a, b) => VIEW_ORDER.indexOf(a.view) - VIEW_ORDER.indexOf(b.view));
-          renderSlots();
-        },
-      },
-      VIEW_ORDER.map((view) => el("option", { value: view, text: viewLabel(view), selected: view === slot.view }))
-    );
+function moveSlot(slot, view) {
+  if (slot.view === view) return;
+  const occupant = state.slots.find((item) => item !== slot && item.view === view);
+  if (occupant) occupant.view = slot.view;
+  slot.view = view;
+  renderFrames();
+}
 
-    host.append(
-      el("div", { class: "slot" }, [
-        el("img", { src: slot.preview, alt: viewLabel(slot.view) }),
-        el("div", { class: "slot-meta" }, [
-          el("div", { class: "slot-view", text: viewLabel(slot.view) }),
-          el("div", { class: "slot-file", title: slot.file.name, text: `${slot.file.name} · ${slot.patient}` }),
-        ]),
-        el("div", { class: "slot-actions" }, [
+function renderFrames() {
+  const host = $("#frames");
+  const input = $("#file-input");
+  host.querySelectorAll(".frame").forEach((node) => node.remove());
+
+  for (const view of VIEW_ORDER) {
+    const slot = state.slots.find((item) => item.view === view);
+    const frame = el("figure", { class: `frame ${slot ? "is-loaded" : ""}`, dataset: { view } });
+
+    const body = el("div", {
+      class: "frame-body",
+      role: slot ? "presentation" : "button",
+      tabindex: slot ? "-1" : "0",
+      "aria-label": slot ? viewLabel(view) : `${t("intake")} — ${viewLabel(view)}`,
+      onclick: slot ? null : openPicker,
+      onkeydown: slot ? null : (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          openPicker();
+        }
+      },
+    });
+
+    if (slot) {
+      body.append(el("img", { src: slot.preview, alt: viewLabel(view) }));
+    } else {
+      body.append(
+        el("div", { class: "frame-empty" }, [
+          el("span", { class: "frame-plus", text: "+" }),
+          el("span", { class: "frame-label", text: viewLabel(view) }),
+        ])
+      );
+    }
+    frame.append(body);
+
+    const caption = el("figcaption", { class: "frame-caption" });
+    if (slot) {
+      const select = el(
+        "select",
+        {
+          class: "view-select",
+          "aria-label": `${t("intake")} — ${viewLabel(view)}`,
+          onchange: (event) => moveSlot(slot, event.target.value),
+        },
+        VIEW_ORDER.map((option) => el("option", { value: option, text: viewLabel(option), selected: option === slot.view }))
+      );
+      caption.append(
+        el("div", { class: "frame-caption-row" }, [
           select,
           el("button", {
             type: "button",
-            class: "icon-btn",
+            class: "frame-remove",
             title: t("delete"),
+            "aria-label": `${t("delete")} ${viewLabel(view)}`,
+            text: "×",
             onclick: () => {
               state.slots = state.slots.filter((item) => item !== slot);
-              renderSlots();
+              renderFrames();
+              syncActions();
             },
-            html: "&times;",
           }),
         ]),
-      ])
-    );
+        el("span", { class: "file", title: slot.file.name, text: slot.file.name })
+      );
+      frame.append(caption);
+    }
+    host.append(frame);
   }
+
+  if (input) host.append(input);
+}
+
+function syncActions() {
   $("#run-btn").disabled = state.busy || state.slots.length === 0;
   $("#clear-btn").disabled = state.busy || (state.slots.length === 0 && !state.report);
 }
 
-function clearWorkspace() {
-  state.slots = [];
-  state.report = null;
-  renderSlots();
-  renderReport(null);
-}
-
-/* ---------------- run ---------------- */
+/* ---------------- analysis ---------------- */
 
 async function runAnalysis() {
   if (state.busy || state.slots.length === 0) return;
@@ -500,11 +549,14 @@ async function runAnalysis() {
   const label = $(".btn-label", button);
   const started = Date.now();
   state.busy = true;
-  button.disabled = true;
   button.classList.add("is-busy");
+  syncActions();
+  renderLoading(0);
   label.textContent = t("running", { s: 0 });
   const timer = setInterval(() => {
-    label.textContent = t("running", { s: Math.round((Date.now() - started) / 1000) });
+    const seconds = Math.round((Date.now() - started) / 1000);
+    label.textContent = t("running", { s: seconds });
+    updateLoadingClock(seconds);
   }, 500);
 
   try {
@@ -516,29 +568,23 @@ async function runAnalysis() {
 
     const report = await api("/process-study", { method: "POST", body: form });
     state.report = report;
+    state.lastReport = report;
     renderReport(report);
     toast(`${t("runDone")} · BI-RADS ${report.assessment?.birads ?? "?"}`, "ok");
     loadHistory({ silent: true });
   } catch (error) {
-    toast(`${t("runFailed")}: ${error.message || error}`, "error");
+    renderReport(state.lastReport);
+    toast(`${t("runFailed")} — ${error.message || error}`, "error");
   } finally {
     clearInterval(timer);
     state.busy = false;
     button.classList.remove("is-busy");
-    button.disabled = state.slots.length === 0;
     label.textContent = t("run");
+    syncActions();
   }
 }
 
 /* ---------------- report ---------------- */
-
-function chipToneForBirads(birads) {
-  if (["1", "2"].includes(birads)) return "ok";
-  if (birads === "5") return "danger";
-  if (["4A", "4B", "4C"].includes(birads)) return "hot";
-  if (["0A", "0B", "0C", "3"].includes(birads)) return "warn";
-  return "";
-}
 
 function biradsTone(birads) {
   if (["1", "2"].includes(birads)) return "tone-ok";
@@ -548,21 +594,79 @@ function biradsTone(birads) {
   return "";
 }
 
-function routingTone(routing) {
-  if (routing === "auto_proceed") return "ok";
-  if (routing === "radiologist_review_recommended") return "warn";
-  if (routing === "radiologist_review_required") return "hot";
-  if (routing === "urgent_human_review") return "danger";
+function routeTone(route) {
+  if (route === "auto_proceed") return "ok";
+  if (route === "radiologist_review_recommended") return "warn";
+  if (route === "radiologist_review_required") return "hot";
+  if (route === "urgent_human_review") return "danger";
   return "";
 }
 
-function formatDate(value) {
-  if (!value) return t("notAvailable");
+function formatDate(value, withTime = true) {
+  if (!value) return "—";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString(state.lang === "fa" ? "fa-IR" : undefined);
+  if (Number.isNaN(date.getTime())) return String(value);
+  const locale = state.lang === "fa" ? "fa-IR" : undefined;
+  return withTime ? date.toLocaleString(locale) : date.toLocaleDateString(locale);
 }
 
-function kvList(rows) {
+function suspicionLabel(value) {
+  if (!value) return "—";
+  const map = t("suspicionMap") || {};
+  return map[value] || String(value).replace(/_/g, " ");
+}
+
+function pct(value) {
+  return `${(Number(value || 0) * 100).toFixed(1)}%`;
+}
+
+function num(value) {
+  const locale = state.lang === "fa" ? "fa-IR" : undefined;
+  return Number(value).toLocaleString(locale);
+}
+
+function renderPlaceholder(kicker, title, body) {
+  return el("div", { class: "placeholder" }, [
+    el("span", { class: "micro", text: kicker }),
+    el("h2", { text: title }),
+    el("p", { text: body }),
+  ]);
+}
+
+function renderLoading(seconds) {
+  const host = $("#report");
+  host.textContent = "";
+  host.append(
+    el("div", { class: "loading-sheet" }, [
+      el("div", { class: "loading-copy" }, [
+        el("span", { class: "micro", text: t("loadingKicker") }),
+        el("h2", { text: t("loadingTitle") }),
+        el("p", { class: "micro", text: t("loadingNote") }),
+      ]),
+      el("div", { class: "loading-foot" }, [
+        el("div", { class: "progress" }, [el("span")]),
+        el("div", { class: "loading-meta" }, [
+          el("span", { id: "loading-clock", text: t("elapsed", { s: seconds }) }),
+          el("span", { text: humanizeModel($("#model-select").value) }),
+        ]),
+      ]),
+    ])
+  );
+}
+
+function updateLoadingClock(seconds) {
+  const clock = $("#loading-clock");
+  if (clock) clock.textContent = t("elapsed", { s: seconds });
+}
+
+function listRow(left, right, tone = "") {
+  return el("div", { class: "list-row" }, [
+    el("span", { class: "left", text: left }),
+    el("span", { class: `right ${tone}`, text: right }),
+  ]);
+}
+
+function kv(rows) {
   return el(
     "dl",
     { class: "kv" },
@@ -570,17 +674,21 @@ function kvList(rows) {
   );
 }
 
+function block(title, content, note) {
+  return el("section", { class: "block" }, [
+    el("div", { class: "block-head" }, [
+      el("h2", { text: title }),
+      note ? el("span", { class: "note", text: note }) : null,
+    ]),
+    ...[].concat(content),
+  ]);
+}
+
 function renderReport(report) {
   const host = $("#report");
   host.textContent = "";
   if (!report) {
-    host.append(
-      el("div", { class: "empty-state", id: "empty-state" }, [
-        el("div", { class: "empty-mark", "aria-hidden": "true", text: "BI" }),
-        el("h2", { text: t("emptyTitle") }),
-        el("p", { text: t("emptyBody") }),
-      ])
-    );
+    host.append(renderPlaceholder(t("emptyKicker"), t("emptyTitle"), t("emptyBody")));
     return;
   }
 
@@ -588,128 +696,185 @@ function renderReport(report) {
   const assessment = report.assessment || {};
   const uncertainty = report.uncertainty || {};
   const provenance = report.provenance || {};
-
-  const head = el("header", { class: "report-head" }, [
-    el("div", { class: "report-title" }, [
-      el("h2", { text: t("reportTitle") }),
-      el("span", { class: "meta", text: `${t("patient")}: ${meta.patient_id || "?"} · ${t("studyDate")}: ${meta.study_date || "—"} · ${t("reportId")}: ${report.report_id || "—"}` }),
-    ]),
-    el("div", { class: "report-tools" }, [
-      el("button", {
-        type: "button",
-        class: "btn ghost small",
-        text: t("downloadJson"),
-        onclick: () => downloadReport(report),
-      }),
-    ]),
-  ]);
-
-  const hero = el("div", { class: "hero" }, [
-    el("div", { class: `birads-card ${biradsTone(assessment.birads)}` }, [
-      el("span", { class: "label", text: t("birads") }),
-      el("span", { class: "birads-value", text: assessment.birads || "—" }),
-      el("span", { class: "sub", text: assessment.suspicion || "" }),
-      el("div", { class: "chips" }, [
-        el("span", { class: `chip ${routingTone(uncertainty.routing_decision)}`, text: t("routingDecision")[uncertainty.routing_decision] || uncertainty.routing_decision || "—" }),
-      ]),
-    ]),
-    el("div", { class: "card" }, [
-      el("div", { class: "card-head" }, [el("h3", { text: t("uncertaintyTitle") })]),
-      el("div", { class: "chips" }, [
-        el("span", { class: "chip", text: `${t("coverage")}: ${uncertainty.conformal_coverage_target ?? "—"}` }),
-        ...(uncertainty.prediction_set || []).map((item) => el("span", { class: "chip ok", text: `BI-RADS ${item}` })),
-      ]),
-      renderProbabilityBars(uncertainty),
-    ]),
-  ]);
-
+  const findings = report.findings || {};
   const quality = report.image_quality || {};
-  const qualityCard = el("section", { class: "card" }, [
-    el("div", { class: "card-head" }, [
-      el("h3", { text: t("qualityTitle") }),
-      el("span", { class: `chip ${quality.overall_adequate ? "ok" : "danger"}`, text: quality.overall_adequate ? t("adequate") : t("inadequate") }),
+  const completeness = report.completeness_assessment || {};
+  const consistency = report.consistency_check || {};
+  const explain = report.explainability || {};
+
+  const metaItem = (label, value, mono = false) =>
+    el("span", { class: "item" }, [
+      el("span", { class: "micro", text: label }),
+      mono ? el("span", { class: "mono", text: value ?? "—" }) : el("b", { text: value ?? "—" }),
+    ]);
+
+  const metaItems = [metaItem(t("patient"), meta.patient_id || "—"), metaItem(t("study"), meta.study_date || "—")];
+  if (report.report_id) {
+    const idItem = metaItem(t("reportId"), report.report_id, true);
+    idItem.title = report.report_id;
+    metaItems.push(idItem);
+  }
+
+  const head = el("header", { class: "sheet-head" }, [
+    el("div", { class: "sheet-kicker" }, [el("span", { class: "micro", text: t("sheetKicker") })]),
+    el("h1", { class: "sheet-title", text: t("sheetTitle") }),
+    el("div", { class: "sheet-meta" }, metaItems),
+  ]);
+  head.append(
+    el("div", { class: "sheet-download" }, [
+      el("button", { type: "button", class: "btn small", text: t("downloadJson"), onclick: () => downloadReport(report) }),
+    ])
+  );
+
+  const predictionSet = uncertainty.prediction_set || [];
+  const route = uncertainty.routing_decision;
+  const signal = el("div", { class: "signal" }, [
+    el("div", { class: "signal-main" }, [
+      el("span", { class: "micro", text: t("birads") }),
+      el("span", { class: `signal-number ${biradsTone(assessment.birads)}`, text: assessment.birads || "—" }),
+      el("div", { class: "signal-desc" }, [
+        el("span", { text: suspicionLabel(assessment.suspicion) }),
+        el("span", { class: "sep", text: "·" }),
+        el("span", { text: t("viewsCount", { n: num((meta.available_views || []).length) }) }),
+      ]),
     ]),
-    el(
+    el("dl", { class: "signal-side" }, [
+      el("div", { class: "signal-row" }, [
+        el("dt", { text: t("predictionSet") }),
+        el("dd", {}, [
+          el(
+            "span",
+            { class: "set" },
+            predictionSet.length
+              ? predictionSet.map((item) => el("span", { class: item === assessment.birads ? "is-current" : "", text: item }))
+              : [el("span", { text: t("notAvailable") })]
+          ),
+        ]),
+      ]),
+      el("div", { class: "signal-row" }, [
+        el("dt", { text: t("routing") }),
+        el("dd", {}, [el("span", { class: `route ${routeTone(route)}`, text: t("routes")[route] || route || "—" })]),
+      ]),
+      el("div", { class: "signal-row" }, [
+        el("dt", { text: t("coverage") }),
+        el("dd", { text: uncertainty.conformal_coverage_target != null ? pct(uncertainty.conformal_coverage_target) : "—" }),
+      ]),
+      el("div", { class: "signal-row" }, [
+        el("dt", { text: t("model") }),
+        el("dd", { text: humanizeModel(provenance.model_name) }),
+      ]),
+    ]),
+  ]);
+
+  const structured = findings.structured_findings || [];
+  const findingsBody = [el("p", { class: "narrative", dir: "auto", text: findings.narrative || t("notAvailable") })];
+  if (structured.length) {
+    findingsBody.push(
+      el(
+        "div",
+        { class: "list findings-list" },
+        structured.map((finding) =>
+          el("div", { class: "list-row" }, [
+            el("span", { class: "left", text: (finding.finding_type || "finding").replace(/_/g, " ") }),
+            el("span", { class: "right", dir: "auto", text: [finding.view && viewLabel(finding.view), finding.location].filter(Boolean).join(" · ") || "—" }),
+          ])
+        )
+      )
+    );
+  } else {
+    findingsBody.push(el("p", { class: "empty-inline", text: t("noFindings") }));
+  }
+  const findingsBlock = block(t("findings"), findingsBody, findings.density ? `${t("density")} ${findings.density}` : null);
+
+  const qualityRows = Object.entries(quality.per_view_quality || {}).map(([view, data]) =>
+    listRow(
+      viewLabel(view),
+      `${(t("qualityClass")[data.quality_class] || data.quality_class)} · ${Math.round(Number(data.confidence || 0) * 100)}%`,
+      data.is_adequate ? "" : "warn"
+    )
+  );
+  const completenessRows = [
+    listRow("0A", completeness.birads_0a ? t("yes") : t("no"), completeness.birads_0a ? "danger" : ""),
+    listRow("0B", completeness.birads_0b ? t("yes") : t("no"), completeness.birads_0b ? "warn" : ""),
+    listRow("0C", completeness.birads_0c ? t("yes") : t("no"), completeness.birads_0c ? "warn" : ""),
+    listRow(t("proceed"), completeness.proceed ? t("yes") : t("no"), completeness.proceed ? "ok" : "warn"),
+  ];
+  const reasons = [completeness.birads_0a_reason, completeness.birads_0b_reason, completeness.birads_0c_additional_imaging]
+    .filter(Boolean)
+    .map((text) => el("p", { class: "empty-inline", text }));
+
+  const statusBlock = el("section", { class: "block" }, [
+    el("div", { class: "subheads" }, [
+      el("div", {}, [
+        el("div", { class: "block-head" }, [
+          el("h2", { text: t("quality") }),
+          el("span", { class: "note", text: quality.overall_adequate ? t("adequate") : t("inadequate") }),
+        ]),
+        el("div", { class: "list" }, qualityRows.length ? qualityRows : [el("p", { class: "empty-inline", text: t("notAvailable") })]),
+      ]),
+      el("div", {}, [
+        el("div", { class: "block-head" }, [el("h2", { text: t("completeness") })]),
+        el("div", { class: "list" }, completenessRows),
+        ...reasons,
+      ]),
+    ]),
+  ]);
+
+  const probs = uncertainty.class_probabilities;
+  let probsNode;
+  if (probs) {
+    probsNode = el(
       "div",
-      { class: "quality-list" },
-      Object.entries(quality.per_view_quality || {}).map(([view, data]) => {
-        const qualityLabel = (t("qualityClass") || {})[data.quality_class] || data.quality_class;
-        return el("div", { class: "quality-row" }, [
-          el("span", { class: "quality-view", text: viewLabel(view) }),
-          el("span", { class: "chip", text: `${qualityLabel} · ${Math.round((data.confidence || 0) * 100)}%` }),
+      { class: "probs" },
+      BIRADS_ORDER.map((label, index) => {
+        const value = Number(probs[String(index)] ?? 0);
+        const current = predictionSet.includes(label);
+        return el("div", { class: `prob ${current ? "is-current" : ""}` }, [
+          el("span", { class: "prob-label", text: label }),
+          el("div", { class: "prob-track" }, [
+            el("span", {
+              class: "prob-marker",
+              style: `inset-inline-start:${Math.max(0, Math.min(100, value * 100))}%`,
+            }),
+          ]),
+          el("span", { class: "prob-value", text: pct(value) }),
         ]);
       })
-    ),
-  ]);
+    );
+  } else {
+    probsNode = el("p", { class: "empty-inline", text: t("notAvailable") });
+  }
+  const uncertaintyBlock = block(t("uncertainty"), probsNode, t("probabilities"));
 
-  const completeness = report.completeness_assessment || {};
-  const completenessCard = el("section", { class: "card" }, [
-    el("div", { class: "card-head" }, [el("h3", { text: t("completenessTitle") })]),
-    el("div", { class: "chips" }, [
-      el("span", { class: `chip ${completeness.birads_0a ? "danger" : ""}`, text: `0A ${completeness.birads_0a ? t("yes") : t("no")}` }),
-      el("span", { class: `chip ${completeness.birads_0b ? "warn" : ""}`, text: `0B ${completeness.birads_0b ? t("yes") : t("no")}` }),
-      el("span", { class: `chip ${completeness.birads_0c ? "warn" : ""}`, text: `0C ${completeness.birads_0c ? t("yes") : t("no")}` }),
-      el("span", { class: `chip ${completeness.proceed ? "ok" : "warn"}`, text: completeness.proceed ? t("yes") : t("no") }),
+  const consistencyBlock = el("section", { class: "block" }, [
+    el("div", { class: "subheads" }, [
+      el("div", {}, [
+        el("div", { class: "block-head" }, [el("h2", { text: t("consistency") })]),
+        el("div", { class: "list" }, [
+          listRow(t("internalConsistency"), consistency.internal_consistency ? t("yes") : t("no"), consistency.internal_consistency ? "ok" : "danger"),
+          listRow(t("contradiction"), consistency.contradiction_type || t("none")),
+          listRow(t("nli"), consistency.nli_check_performed ? t("yes") : t("no")),
+        ]),
+      ]),
+      el("div", {}, [
+        el("div", { class: "block-head" }, [el("h2", { text: t("explainability") })]),
+        el("div", { class: "list" }, [
+          listRow(t("drivingView"), explain.driving_view ? viewLabel(explain.driving_view) : t("notAvailable")),
+          listRow(t("ragExamples"), String((explain.rag_examples_used || []).length)),
+        ]),
+      ]),
     ]),
-    completeness.birads_0a_reason ? el("p", { class: "muted", text: completeness.birads_0a_reason }) : null,
-    completeness.birads_0b_reason ? el("p", { class: "muted", text: completeness.birads_0b_reason }) : null,
-    completeness.birads_0c_additional_imaging ? el("p", { class: "muted", text: `${completeness.birads_0c_additional_imaging} · ${completeness.birads_0c_target_region || ""}` }) : null,
-  ]);
-
-  const findings = report.findings || {};
-  const structured = findings.structured_findings || [];
-  const findingsCard = el("section", { class: "card" }, [
-    el("div", { class: "card-head" }, [
-      el("h3", { text: t("findingsTitle") }),
-      findings.density ? el("span", { class: "chip", text: `${t("density")} ${findings.density}` }) : null,
-    ]),
-    el("p", { class: "narrative", text: findings.narrative || t("notAvailable") }),
-    structured.length === 0
-      ? el("p", { class: "muted", text: t("noFindings") })
-      : el(
-          "div",
-          { class: "structured-list" },
-          structured.map((finding) =>
-            el("div", { class: "structured-item" }, [
-              el("h4", { text: finding.finding_type || "finding" }),
-              el("p", { class: "muted", text: [finding.view && viewLabel(finding.view), finding.location].filter(Boolean).join(" · ") || "—" }),
-            ])
-          )
-        ),
-  ]);
-
-  const consistency = report.consistency_check || {};
-  const consistencyCard = el("section", { class: "card" }, [
-    el("div", { class: "card-head" }, [el("h3", { text: t("consistencyTitle") })]),
-    kvList([
-      [t("internalConsistency"), consistency.internal_consistency ? t("yes") : t("no")],
-      [t("contradiction"), consistency.contradiction_type || t("none")],
-      [t("nli"), consistency.nli_check_performed ? t("yes") : t("no")],
-    ]),
-  ]);
-
-  const explain = report.explainability || {};
-  const explainCard = el("section", { class: "card" }, [
-    el("div", { class: "card-head" }, [el("h3", { text: t("explainTitle") })]),
-    kvList([
-      [t("drivingView"), explain.driving_view ? viewLabel(explain.driving_view) : t("notAvailable")],
-      [t("ragExamples"), (explain.rag_examples_used || []).length],
-    ]),
-    (explain.rag_examples_used || []).length
-      ? el("p", { class: "muted", text: explain.rag_examples_used.map((item) => String(item).slice(0, 120)).join(" · ") })
-      : null,
   ]);
 
   const stageErrors = provenance.stage_errors || {};
-  const provenanceCard = el("section", { class: "card" }, [
-    el("div", { class: "card-head" }, [el("h3", { text: t("provenanceTitle") })]),
-    kvList([
+  const provenanceBlock = block(t("provenance"), [
+    kv([
       [t("model"), humanizeModel(provenance.model_name)],
       ["Prompt", provenance.prompt_template || "—"],
       [t("latency"), provenance.processing_time_seconds != null ? `${Number(provenance.processing_time_seconds).toFixed(1)} s` : "—"],
       [t("gpu"), provenance.gpu_memory_mb != null ? `${Math.round(provenance.gpu_memory_mb)} MB` : "—"],
       [t("cot"), provenance.cot_used ? t("yes") : t("no")],
-      [t("stageErrors"), Object.keys(stageErrors).length ? Object.entries(stageErrors).map(([k, v]) => `${k}: ${v}`).join(" · ") : t("none")],
+      [t("stageErrors"), Object.keys(stageErrors).length ? Object.entries(stageErrors).map(([key, value]) => `${key}: ${value}`).join(" · ") : t("none")],
     ]),
     el("details", { class: "raw" }, [
       el("summary", { text: "Raw JSON" }),
@@ -717,36 +882,21 @@ function renderReport(report) {
     ]),
   ]);
 
-  const sheet = el("div", { class: "report-sheet" }, [
-    head,
-    hero,
-    el("div", { class: "cards" }, [findingsCard, qualityCard, completenessCard, consistencyCard, explainCard, provenanceCard]),
-    el("p", { class: "fineprint", text: t("validationCaveat") }),
+  const foot = el("footer", { class: "sheet-foot" }, [
+    el("span", { class: "mono", text: `${humanizeModel(provenance.model_name)} · ${provenance.prompt_template || "—"}` }),
+    el("span", { text: t("validationCaveat") }),
   ]);
-  host.append(sheet);
-}
 
-function renderProbabilityBars(uncertainty) {
-  const probs = uncertainty.class_probabilities;
-  if (!probs) return el("p", { class: "muted", text: t("notAvailable") });
-  const predicted = new Set(uncertainty.prediction_set || []);
-  const rows = BIRADS_ORDER.map((label, index) => {
-    const value = Number(probs[String(index)] ?? 0);
-    return el("div", { class: "bar-row" }, [
-      el("span", { class: "bar-label", text: label }),
-      el("div", { class: "bar-track" }, [
-        el("div", { class: `bar-fill ${predicted.has(label) ? "is-predicted" : ""}`, style: `width:${Math.max(0, Math.min(100, value * 100))}%` }),
-      ]),
-      el("span", { class: "bar-value", text: `${(value * 100).toFixed(1)}%` }),
-    ]);
-  });
-  return el("div", { class: "bars" }, rows);
+  host.append(el("article", { class: "sheet" }, [head, signal, findingsBlock, statusBlock, uncertaintyBlock, consistencyBlock, provenanceBlock, foot]));
 }
 
 function downloadReport(report) {
   const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
-  const link = el("a", { href: url, download: `bimam_${report.study_metadata?.patient_id || "report"}_${report.report_id || "latest"}.json` });
+  const link = el("a", {
+    href: url,
+    download: `bimam_${report.study_metadata?.patient_id || "report"}_${report.report_id || "latest"}.json`,
+  });
   document.body.append(link);
   link.click();
   link.remove();
@@ -762,7 +912,7 @@ async function loadHistory({ silent = false } = {}) {
     renderHistory();
     if (!silent) toast(t("historyLoaded"), "ok");
   } catch (error) {
-    toast(`${t("runFailed")}: ${error.message || error}`, "error");
+    toast(`${t("runFailed")} — ${error.message || error}`, "error");
   }
 }
 
@@ -772,43 +922,46 @@ function renderHistory() {
   const query = ($("#history-search")?.value || "").trim().toLowerCase();
   const rows = state.history.filter((item) => {
     if (!query) return true;
-    return [item.patient_id, item.birads, item.model_name].filter(Boolean).some((value) => String(value).toLowerCase().includes(query));
+    return [item.patient_id, item.birads, item.model_name]
+      .filter(Boolean)
+      .some((value) => String(value).toLowerCase().includes(query));
   });
 
   body.textContent = "";
   $("#history-empty").hidden = rows.length > 0;
-  $("#history-table").hidden = rows.length === 0;
+  $("#history-wrap").hidden = rows.length === 0;
 
   for (const item of rows) {
-    const row = el("tr", {}, [
-      el("td", { text: formatDate(item.created_at) }),
-      el("td", { text: item.patient_id || "—" }),
-      el("td", {}, [el("span", { class: `chip ${chipToneForBirads(item.birads)}`, text: item.birads || "—" })]),
-      el("td", { text: (t("routingDecision") || {})[item.routing_decision] || item.routing_decision || "—" }),
-      el("td", { text: humanizeModel(item.model_name) }),
-      el("td", { class: "col-actions" }, [
-        el("div", { class: "row-actions" }, [
-          el("button", { type: "button", class: "btn ghost small", text: t("open"), onclick: () => openHistory(item.id) }),
-          el("button", {
-            type: "button",
-            class: "btn ghost small",
-            text: t("delete"),
-            onclick: async () => {
-              if (!confirm(t("confirmDelete"))) return;
-              try {
-                await api(`/history/${encodeURIComponent(item.id)}`, { method: "DELETE" });
-                state.history = state.history.filter((entry) => entry.id !== item.id);
-                renderHistory();
-                toast(t("reportDeleted"), "ok");
-              } catch (error) {
-                toast(`${t("deleteFailed")}: ${error.message || error}`, "error");
-              }
-            },
-          }),
+    body.append(
+      el("tr", {}, [
+        el("td", { class: "when", text: formatDate(item.created_at) }),
+        el("td", { class: "patient", text: item.patient_id || "—" }),
+        el("td", {}, [el("span", { class: `birads ${biradsTone(item.birads)}`, text: item.birads || "—" })]),
+        el("td", { text: (t("routes")[item.routing_decision] || item.routing_decision || "—") }),
+        el("td", { text: humanizeModel(item.model_name) }),
+        el("td", {}, [
+          el("span", { class: "row-actions" }, [
+            el("button", { type: "button", class: "linkbtn", text: t("open"), onclick: () => openHistory(item.id) }),
+            el("button", {
+              type: "button",
+              class: "linkbtn danger",
+              text: t("delete"),
+              onclick: async () => {
+                if (!confirm(t("confirmDelete"))) return;
+                try {
+                  await api(`/history/${encodeURIComponent(item.id)}`, { method: "DELETE" });
+                  state.history = state.history.filter((entry) => entry.id !== item.id);
+                  renderHistory();
+                  toast(t("reportDeleted"), "ok");
+                } catch (error) {
+                  toast(`${t("deleteFailed")} — ${error.message || error}`, "error");
+                }
+              },
+            }),
+          ]),
         ]),
-      ]),
-    ]);
-    body.append(row);
+      ])
+    );
   }
 }
 
@@ -816,18 +969,20 @@ async function openHistory(id) {
   try {
     const report = await api(`/history/${encodeURIComponent(id)}`);
     state.report = report;
+    state.lastReport = report;
     setTab("study");
     renderReport(report);
+    syncActions();
     toast(t("reportLoaded"), "ok");
   } catch (error) {
-    toast(`${t("runFailed")}: ${error.message || error}`, "error");
+    toast(`${t("runFailed")} — ${error.message || error}`, "error");
   }
 }
 
 /* ---------------- admin ---------------- */
 
 function formatBytes(bytes) {
-  if (bytes == null) return "—";
+  if (bytes == null) return "";
   const units = ["B", "KB", "MB", "GB"];
   let value = Number(bytes);
   let unit = 0;
@@ -841,27 +996,33 @@ function formatBytes(bytes) {
 async function loadArtifacts({ silent = false } = {}) {
   try {
     const data = await api("/admin/artifacts");
-    const body = $("#artifacts-body");
-    body.textContent = "";
-    const artifacts = data.artifacts || [];
-    for (const artifact of artifacts) {
-      body.append(
-        el("tr", {}, [
-          el("td", { text: artifact.label }),
-          el("td", { class: "mono", text: artifact.path }),
-          el("td", {}, [
-            el("span", { class: `chip ${artifact.exists ? "ok" : "warn"}`, text: artifact.exists ? t("found") : t("missing") }),
-          ]),
-          el("td", { text: artifact.exists ? formatBytes(artifact.size_bytes) : "—" }),
-        ])
-      );
-    }
-    if (artifacts.length === 0) {
-      body.append(el("tr", {}, [el("td", { colspan: "4", class: "muted", text: t("noArtifacts") })]));
-    }
+    state.artifacts = data.artifacts || [];
+    renderArtifacts();
     if (!silent) toast(t("artifactsLoaded"), "ok");
   } catch (error) {
-    toast(`${t("runFailed")}: ${error.message || error}`, "error");
+    toast(`${t("runFailed")} — ${error.message || error}`, "error");
+  }
+}
+
+function renderArtifacts() {
+  const host = $("#artifacts-body");
+  if (!host) return;
+  host.textContent = "";
+  if (!state.artifacts.length) {
+    host.append(el("p", { class: "muted", text: t("noArtifacts") }));
+    return;
+  }
+  for (const artifact of state.artifacts) {
+    host.append(
+      el("div", { class: "artifact-row" }, [
+        el("div", {}, [
+          el("div", { class: "name", text: artifact.label }),
+          el("div", { class: "path", title: artifact.path, text: artifact.path }),
+        ]),
+        el("span", { class: "size", text: artifact.exists ? formatBytes(artifact.size_bytes) : "" }),
+        el("span", { class: `state ${artifact.exists ? "found" : ""}`, text: artifact.exists ? t("found") : t("missing") }),
+      ])
+    );
   }
 }
 
@@ -881,27 +1042,32 @@ async function runCalibration(event) {
     const body = new URLSearchParams();
     body.set("dataset_name", $("#calibration-dataset").value);
     body.set("admin_token", token);
-    const result = await api("/calibrate", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body });
+    const result = await api("/calibrate", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+    });
     output.textContent = JSON.stringify(result, null, 2);
     toast(result.status === "calibration_complete" ? t("calibrationDone") : result.message || t("calibrationFailed"), result.status === "calibration_complete" ? "ok" : "error");
     loadArtifacts({ silent: true });
   } catch (error) {
     output.textContent = String(error.message || error);
-    toast(`${t("calibrationFailed")}: ${error.message || error}`, "error");
+    toast(`${t("calibrationFailed")} — ${error.message || error}`, "error");
   } finally {
     button.disabled = false;
   }
 }
 
-/* ---------------- tabs & wiring ---------------- */
+/* ---------------- shell ---------------- */
 
 function setTab(name) {
   document.querySelectorAll(".tabs [role=tab]").forEach((button) => {
     button.setAttribute("aria-selected", String(button.dataset.tab === name));
   });
   document.querySelectorAll(".panel").forEach((panel) => {
-    panel.hidden = panel.id !== `panel-${name}`;
-    panel.classList.toggle("is-active", panel.id === `panel-${name}`);
+    const active = panel.id === `panel-${name}`;
+    panel.hidden = !active;
+    panel.classList.toggle("is-active", active);
   });
   if (name === "history") loadHistory({ silent: true });
   if (name === "admin") loadArtifacts({ silent: true });
@@ -911,55 +1077,51 @@ function wireEvents() {
   document.querySelectorAll(".tabs [role=tab]").forEach((button) => {
     button.addEventListener("click", () => setTab(button.dataset.tab));
   });
-
-  document.querySelectorAll(".lang-toggle button").forEach((button) => {
+  document.querySelectorAll(".lang button").forEach((button) => {
     button.addEventListener("click", () => applyLanguage(button.dataset.lang));
   });
 
-  const dropzone = $("#dropzone");
-  const fileInput = $("#file-input");
-  const openPicker = () => fileInput.click();
-
-  dropzone.addEventListener("click", (event) => {
-    if (event.target.closest("button")) return;
-    openPicker();
-  });
-  dropzone.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      openPicker();
-    }
-  });
-  $("#browse-btn").addEventListener("click", openPicker);
-  fileInput.addEventListener("change", async () => {
-    await addFiles(fileInput.files);
-    fileInput.value = "";
+  const frames = $("#frames");
+  const input = $("#file-input");
+  input.addEventListener("change", async () => {
+    await addFiles(input.files);
+    input.value = "";
   });
 
-  for (const type of ["dragenter", "dragover"]) {
-    dropzone.addEventListener(type, (event) => {
-      event.preventDefault();
-      dropzone.classList.add("is-dragging");
-    });
-  }
-  for (const type of ["dragleave", "drop"]) {
-    dropzone.addEventListener(type, (event) => {
-      event.preventDefault();
-      dropzone.classList.remove("is-dragging");
-    });
-  }
-  dropzone.addEventListener("drop", (event) => addFiles(event.dataTransfer.files));
+  frames.addEventListener("dragenter", (event) => {
+    event.preventDefault();
+    frames.querySelectorAll(".frame").forEach((frame) => frame.classList.add("is-dragging"));
+  });
+  frames.addEventListener("dragover", (event) => event.preventDefault());
+  frames.addEventListener("dragleave", (event) => {
+    if (frames.contains(event.relatedTarget)) return;
+    frames.querySelectorAll(".frame").forEach((frame) => frame.classList.remove("is-dragging"));
+  });
+  frames.addEventListener("drop", (event) => {
+    event.preventDefault();
+    frames.querySelectorAll(".frame").forEach((frame) => frame.classList.remove("is-dragging"));
+    addFiles(event.dataTransfer.files);
+  });
 
   $("#run-btn").addEventListener("click", runAnalysis);
-  $("#clear-btn").addEventListener("click", clearWorkspace);
+  $("#clear-btn").addEventListener("click", () => {
+    state.slots = [];
+    state.report = null;
+    state.lastReport = null;
+    renderFrames();
+    renderReport(null);
+    syncActions();
+  });
   $("#sample-btn").addEventListener("click", async () => {
     try {
       const sample = await api("/sample");
       state.report = sample;
+      state.lastReport = sample;
       renderReport(sample);
+      syncActions();
       toast(t("sampleLoaded"), "ok");
     } catch (error) {
-      toast(`${t("runFailed")}: ${error.message || error}`, "error");
+      toast(`${t("runFailed")} — ${error.message || error}`, "error");
     }
   });
 

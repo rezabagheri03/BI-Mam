@@ -17,6 +17,7 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
+from starlette.concurrency import run_in_threadpool
 
 from src import history
 from src.data.dataset_loader import StudyLoader
@@ -135,10 +136,11 @@ async def index() -> FileResponse:
 @app.get("/health")
 async def health_check() -> Dict[str, Any]:
     registry = ModelRegistry()
-    status = registry.check_status()
+    # Registry probing talks to Ollama with a blocking HTTP client; keep it off the event loop.
+    status = await run_in_threadpool(registry.check_status)
     return {
         "status": "healthy",
-        "available_models": registry.get_available_models(),
+        "available_models": [name for name, info in status.items() if info.get("ollama_available")],
         "model_status": status,
         "max_views": MAX_VIEWS,
     }
@@ -147,7 +149,8 @@ async def health_check() -> Dict[str, Any]:
 @app.get("/models")
 async def list_models() -> Dict[str, Any]:
     registry = ModelRegistry()
-    return {"models": registry.list_models(), "status": registry.check_status()}
+    status = await run_in_threadpool(registry.check_status)
+    return {"models": registry.list_models(), "status": status}
 
 
 @app.post("/preview")
@@ -155,9 +158,9 @@ async def preview(dicom_file: UploadFile = File(...)) -> Dict[str, Any]:
     """Detect the view and render a thumbnail for a single DICOM, without saving it."""
     path = await _store_upload(dicom_file)
     try:
-        ds = _read_dicom(path)
+        ds = await run_in_threadpool(_read_dicom, path)
         try:
-            png = _render_preview(ds)
+            png = await run_in_threadpool(_render_preview, ds)
         except Exception as e:
             raise HTTPException(status_code=400, detail=f"Could not read pixel data: {e}")
         return {
@@ -200,7 +203,7 @@ async def _save_study_uploads(
         for index, upload in enumerate(files):
             path = await _store_upload(upload)
             saved.append(path)
-            ds = _read_dicom(path)
+            ds = await run_in_threadpool(_read_dicom, path)
             if index == 0:
                 patient_id = str(getattr(ds, "PatientID", "unknown"))
             view_key = overrides[index] if overrides is not None else detect_view(ds, upload.filename)
@@ -212,8 +215,11 @@ async def _save_study_uploads(
             dicom_paths[view_key] = path
 
         pipeline = await _load_pipeline(model_name)
-        output = pipeline.process_study(
-            patient_id=patient_id, dicom_paths=dicom_paths, patient_metadata=meta
+        output = await run_in_threadpool(
+            pipeline.process_study,
+            patient_id=patient_id,
+            dicom_paths=dicom_paths,
+            patient_metadata=meta,
         )
         return _finalize(output)
     finally:
@@ -235,8 +241,11 @@ async def process_single(
         view_key = detect_view(ds, dicom_file.filename)
         meta = _parse_json_field(patient_metadata, "patient_metadata") or {}
         pipeline = await _load_pipeline(model_name)
-        output = pipeline.process_study(
-            patient_id=patient_id, dicom_paths={view_key: path}, patient_metadata=meta
+        output = await run_in_threadpool(
+            pipeline.process_study,
+            patient_id=patient_id,
+            dicom_paths={view_key: path},
+            patient_metadata=meta,
         )
         return JSONResponse(content=_finalize(output))
     except HTTPException:
@@ -338,36 +347,40 @@ async def calibrate(
         raise HTTPException(status_code=403, detail="Invalid admin token")
 
     try:
-        import numpy as np
-
-        from src.stage5.conformal_predictor import ClassConditionalConformal
-
-        val_file = Path(f"data/evaluation/{dataset_name}_val_predictions.npz")
-        if not val_file.exists():
-            return {
-                "status": "error",
-                "message": f"Validation predictions not found: {val_file}. Run evaluation on validation set first.",
-            }
-
-        val_data = np.load(val_file)
-        val_probs = val_data["probs"]
-        val_labels = val_data["labels"]
-
-        cp = ClassConditionalConformal()
-        cp.calibrate(val_probs, val_labels, dataset_name=dataset_name)
-
-        cal_path = Path(f"data/splits/{dataset_name}_conformal.json")
-        cp.save(cal_path)
-        coverage = cp.validate_coverage(val_probs, val_labels, dataset_name=dataset_name)
-
-        return {
-            "status": "calibration_complete",
-            "dataset": dataset_name,
-            "calibration_path": str(cal_path),
-            "overall_coverage": coverage.get("overall_coverage"),
-            "per_class_coverage": coverage.get("per_class_coverage"),
-            "flagged_classes": coverage.get("flagged_classes"),
-        }
+        return await run_in_threadpool(_run_calibration, dataset_name)
     except Exception as e:
         logger.error(f"Calibration error: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Calibration failed: {e}")
+
+
+def _run_calibration(dataset_name: str) -> Dict[str, Any]:
+    import numpy as np
+
+    from src.stage5.conformal_predictor import ClassConditionalConformal
+
+    val_file = Path(f"data/evaluation/{dataset_name}_val_predictions.npz")
+    if not val_file.exists():
+        return {
+            "status": "error",
+            "message": f"Validation predictions not found: {val_file}. Run evaluation on validation set first.",
+        }
+
+    val_data = np.load(val_file)
+    val_probs = val_data["probs"]
+    val_labels = val_data["labels"]
+
+    cp = ClassConditionalConformal()
+    cp.calibrate(val_probs, val_labels, dataset_name=dataset_name)
+
+    cal_path = Path(f"data/splits/{dataset_name}_conformal.json")
+    cp.save(cal_path)
+    coverage = cp.validate_coverage(val_probs, val_labels, dataset_name=dataset_name)
+
+    return {
+        "status": "calibration_complete",
+        "dataset": dataset_name,
+        "calibration_path": str(cal_path),
+        "overall_coverage": coverage.get("overall_coverage"),
+        "per_class_coverage": coverage.get("per_class_coverage"),
+        "flagged_classes": coverage.get("flagged_classes"),
+    }

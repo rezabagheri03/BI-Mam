@@ -8,6 +8,7 @@
 | [clinical_validation_protocol.md](clinical_validation_protocol.md) | Required validation phases before any clinical use. |
 | [radiologist_evaluation_guide.md](radiologist_evaluation_guide.md) | Instructions and rating scales for the reader study. |
 | [model_cards/](model_cards/) | One card per VLM (MedGemma 4B, LLaVA-Med 7B, Qwen2.5-VL 7B). |
+| [screenshots/](screenshots/) | Workspace captures: intake, report (EN and FA), mobile. |
 
 Project-level status and limitations live at the repo root: [README.md](../README.md),
 [IMPLEMENTATION_SUMMARY.md](../IMPLEMENTATION_SUMMARY.md), [KNOWN_LIMITATIONS.md](../KNOWN_LIMITATIONS.md).
