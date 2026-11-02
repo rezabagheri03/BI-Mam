@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>BI-Mam · Mammography report workspace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f62fe'/%3E%3Ctext x='16' y='21' font-family='system-ui' font-size='13' font-weight='700' fill='white' text-anchor='middle'%3EBI%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">BI</div>
+      <div class="brand-text">
+        <h1>BI-Mam</h1>
+        <p data-i18n="tagline">Local mammography report workspace</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="status-pill" id="status-pill" data-state="pending" title="">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="status-text" data-i18n="checking">Checking models…</span>
+      </div>
+
+      <label class="field field-inline">
+        <span data-i18n="model">Model</span>
+        <select id="model-select" aria-label="Model"></select>
+      </label>
+
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <button type="button" data-lang="en" class="is-active" aria-pressed="true">EN</button>
+        <button type="button" data-lang="fa" aria-pressed="false" lang="fa">فا</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Workspace sections">
+    <button type="button" role="tab" id="tab-study" aria-controls="panel-study" aria-selected="true" data-tab="study" data-i18n="tabStudy">New study</button>
+    <button type="button" role="tab" id="tab-history" aria-controls="panel-history" aria-selected="false" data-tab="history" data-i18n="tabHistory">History</button>
+    <button type="button" role="tab" id="tab-admin" aria-controls="panel-admin" aria-selected="false" data-tab="admin" data-i18n="tabAdmin">Admin</button>
+  </nav>
+
+  <main>
+    <section id="panel-study" class="panel is-active" role="tabpanel" aria-labelledby="tab-study">
+      <div class="workspace">
+        <div class="composer">
+          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-describedby="drop-hint">
+            <input type="file" id="file-input" accept=".dcm,application/dicom" multiple hidden>
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            </div>
+            <p class="dropzone-title" data-i18n="dropTitle">Drop DICOM files here</p>
+            <p class="dropzone-hint" id="drop-hint" data-i18n="dropHint">1–4 views · CC and MLO · right and left</p>
+            <div class="dropzone-actions">
+              <button type="button" class="btn ghost" id="browse-btn" data-i18n="browse">Choose files</button>
+              <button type="button" class="btn link" id="sample-btn" data-i18n="loadSample">Load example report</button>
+            </div>
+          </div>
+
+          <div class="slots" id="slots"></div>
+
+          <div class="composer-actions">
+            <button type="button" class="btn primary" id="run-btn" disabled>
+              <span class="btn-label" data-i18n="run">Run analysis</span>
+              <span class="spinner" aria-hidden="true"></span>
+            </button>
+            <button type="button" class="btn ghost" id="clear-btn" disabled data-i18n="clear">Clear</button>
+          </div>
+          <p class="fineprint" data-i18n="localOnly">Everything runs on this machine. No image or report data is uploaded to any external service.</p>
+        </div>
+
+        <div class="report" id="report" aria-live="polite">
+          <div class="empty-state" id="empty-state">
+            <div class="empty-mark" aria-hidden="true">BI</div>
+            <h2 data-i18n="emptyTitle">No report yet</h2>
+            <p data-i18n="emptyBody">Add DICOM images and run the analysis, or load the example report to see the layout.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-history" class="panel" role="tabpanel" aria-labelledby="tab-history" hidden>
+      <div class="panel-head">
+        <div>
+          <h2 data-i18n="historyTitle">Saved studies</h2>
+          <p class="muted" data-i18n="historySubtitle">Reports stored on this machine under data/reports.</p>
+        </div>
+        <div class="panel-tools">
+          <label class="field">
+            <span class="sr-only" data-i18n="search">Search</span>
+            <input type="search" id="history-search" data-i18n-placeholder="searchPlaceholder" placeholder="Patient or BI-RADS">
+          </label>
+          <button type="button" class="btn ghost" id="history-refresh" data-i18n="refresh">Refresh</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="table" id="history-table">
+          <thead>
+            <tr>
+              <th data-i18n="colWhen">When</th>
+              <th data-i18n="colPatient">Patient</th>
+              <th data-i18n="colBirads">BI-RADS</th>
+              <th data-i18n="colRouting">Routing</th>
+              <th data-i18n="colModel">Model</th>
+              <th class="col-actions"><span class="sr-only" data-i18n="colActions">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody id="history-body"></tbody>
+        </table>
+        <div class="empty-state small" id="history-empty" hidden>
+          <h3 data-i18n="historyEmptyTitle">No saved studies</h3>
+          <p data-i18n="historyEmptyBody">Reports you generate appear here automatically.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-admin" class="panel" role="tabpanel" aria-labelledby="tab-admin" hidden>
+      <div class="admin-grid">
+        <section class="card">
+          <div class="card-head">
+            <h2 data-i18n="artifactsTitle">Pipeline artifacts</h2>
+            <button type="button" class="btn ghost small" id="artifacts-refresh" data-i18n="refresh">Refresh</button>
+          </div>
+          <p class="muted" data-i18n="artifactsSubtitle">Splits, indexes, calibration and checkpoints on disk.</p>
+          <div class="table-wrap">
+            <table class="table compact">
+              <thead>
+                <tr>
+                  <th data-i18n="colArtifact">Artifact</th>
+                  <th data-i18n="colPath">Path</th>
+                  <th data-i18n="colStatus">Status</th>
+                  <th data-i18n="colSize">Size</th>
+                </tr>
+              </thead>
+              <tbody id="artifacts-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2 data-i18n="calibrationTitle">Conformal calibration</h2>
+          </div>
+          <p class="muted" data-i18n="calibrationSubtitle">Recalibrates prediction sets from validation predictions. Requires the admin token from .env.</p>
+          <form id="calibration-form" class="form">
+            <label class="field">
+              <span data-i18n="dataset">Dataset</span>
+              <select id="calibration-dataset" name="dataset_name">
+                <option value="dmid">DMID</option>
+                <option value="vindr_mammo">VinDr-Mammo</option>
+              </select>
+            </label>
+            <label class="field">
+              <span data-i18n="adminToken">Admin token</span>
+              <input type="password" id="calibration-token" name="admin_token" autocomplete="current-password" required>
+            </label>
+            <button type="submit" class="btn primary" id="calibration-submit" data-i18n="runCalibration">Run calibration</button>
+          </form>
+          <pre class="code-output" id="calibration-output" hidden></pre>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="/assets/app.js" defer></script>
+</body>
+</html>

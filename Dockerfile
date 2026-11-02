@@ -37,12 +37,13 @@ RUN pip install -r /app/requirements.txt
 
 # Copy source code
 COPY src/ /app/src/
+COPY web/ /app/web/
 COPY configs/ /app/configs/
 COPY data/ /app/data/
 COPY mlflow/ /app/mlflow/
 
 # Set PYTHONPATH
-ENV PYTHONPATH=/app/src
+ENV PYTHONPATH=/app
 
 WORKDIR /app
 

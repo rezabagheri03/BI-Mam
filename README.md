@@ -55,9 +55,32 @@ pytest tests\ -v --tb=short
 # 11. Start MLflow UI (optional, for tracking)
 mlflow ui --backend-store-uri sqlite:///mlflow/mlflow.db --port 5000
 
-# 12. Start the API
+# 12. Start the API and open the workspace
 uvicorn src.api:app --host 0.0.0.0 --port 8000
+# then visit http://localhost:8000
 ```
+
+## Web workspace
+
+The API serves a local, single-page workspace at `http://localhost:8000/` (no extra
+dependencies, no build step):
+
+- **New study** — drop 1–4 DICOM files. Each file is previewed and its view
+  (`right_cc`, `left_cc`, `right_mlo`, `left_mlo`) detected from metadata; override it
+  from the slot dropdown if needed. Runs the whole study once and renders one report:
+  BI-RADS, suspicion, routing, prediction set with per-class probabilities, quality,
+  completeness (0A/0B/0C), narrative and structured findings, consistency, explainability
+  and provenance. Reports can be downloaded as JSON.
+- **History** — reports are saved to `data/reports/` and listed here (search by patient
+  or BI-RADS, reopen, delete).
+- **Admin** — shows which offline artifacts exist (splits, RAG index, calibration,
+  checkpoints, MLflow db) and runs conformal calibration with `API_ADMIN_TOKEN`.
+- **Bilingual EN/FA** toggle with RTL layout; the choice is remembered in the browser.
+
+The UI is plain HTML/CSS/JS in `web/` and talks only to the same-origin API, so no
+patient data leaves the machine. API endpoints behind it: `/process-study`, `/preview`,
+`/history`, `/admin/artifacts`, plus the existing `/process`, `/health`, `/models`,
+`/calibrate`.
 
 ## Quickstart (Linux / Docker)
 
@@ -109,6 +132,7 @@ bimam/
 ├── configs/                   # Model, training, prompt, and schema configs
 ├── data/                      # Raw, processed, splits, embeddings, audits
 ├── src/                       # All source modules (stages 0-5, data, models, evaluation)
+├── web/                       # Local web workspace (HTML/CSS/JS, no build step)
 ├── scripts/                   # Cross-platform Python automation scripts
 ├── notebooks/                 # Jupyter analysis notebooks (with graceful degradation)
 ├── tests/                     # Unit and integration tests
