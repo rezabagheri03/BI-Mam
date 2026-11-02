@@ -10,6 +10,10 @@ from pathlib import Path
 
 import pandas as pd
 
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # allow direct execution
+
 from src.data.birads4_deriver import BIRADS4SubcategoryDeriver
 from src.data.label_auditor import DMIDLabelAuditor
 from src.data.splitter import ProperValidationProtocol

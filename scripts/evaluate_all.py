@@ -9,6 +9,8 @@ import argparse
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # allow direct execution
+
 from src.evaluation import EvaluationProtocol
 from src.utils.logging_utils import get_logger, setup_logging
 

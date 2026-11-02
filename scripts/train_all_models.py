@@ -12,6 +12,8 @@ from pathlib import Path
 import torch
 from torch.utils.data import DataLoader
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # allow direct execution
+
 from src.data.dataset import BIMamDataset, build_datasets_from_splits
 from src.stage3.training import BIMamTrainer
 from src.utils.logging_utils import get_logger, setup_logging

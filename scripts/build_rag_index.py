@@ -12,6 +12,10 @@ from pathlib import Path
 import numpy as np
 from tqdm import tqdm
 
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # allow direct execution
+
 from src.data.dataset_loader import StudyLoader
 from src.stage2.embeddings import MammographyEmbeddingPipeline
 from src.utils.logging_utils import get_logger

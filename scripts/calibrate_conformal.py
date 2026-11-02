@@ -10,6 +10,8 @@ from pathlib import Path
 
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # allow direct execution
+
 from src.stage5.conformal_predictor import ClassConditionalConformal
 from src.utils.logging_utils import get_logger, setup_logging
 

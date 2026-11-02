@@ -12,6 +12,7 @@ import pydicom
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile, Depends
 from fastapi.responses import JSONResponse
 
+from src.data.dataset_loader import StudyLoader
 from src.models.model_registry import ModelRegistry
 from src.pipeline import BIMamPipeline
 from src.utils.logging_utils import get_logger
@@ -94,8 +95,15 @@ async def process_study(
             if view_position and image_laterality:
                 vp = str(view_position).upper()
                 lat = str(image_laterality).upper()
-                view_key = f"{lat.lower()}_{vp.lower()}"
+                # DICOM ImageLaterality is "R"/"L", not "right"/"left"
+                laterality = {"R": "right", "L": "left"}.get(lat, lat.lower())
+                view_key = f"{laterality}_{vp.lower()}"
+                if view_key not in StudyLoader.VIEW_KEYS:
+                    view_key = None
             else:
+                view_key = None
+
+            if view_key is None:
                 # Fallback: use filename hints
                 name_lower = (dicom_file.filename or "").lower()
                 if "cc" in name_lower and "right" in name_lower:

@@ -77,7 +77,7 @@ BI-Mam یک پایپلاین هوش مصنوعی کاملاً محلی و حفا
 
 ```powershell
 # ۱. وارد پروژه شوید
-cd E:\Projects\BI-Mam\New folder\BI-Mam
+cd E:\Projects\BI-Mam
 
 # ۲. محیط مجازی ایجاد کنید
 python -m venv .venv
@@ -125,7 +125,7 @@ pytest tests/ -v -m "not gpu" --tb=short
 ### مرحله ۲: ایجاد محیط پایتون
 
 ```powershell
-cd E:\Projects\BI-Mam\New folder\BI-Mam
+cd E:\Projects\BI-Mam
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 
@@ -370,7 +370,7 @@ pip install faiss-cpu
 ### "ModuleNotFoundError: No module named 'src'"
 
 ```powershell
-$env:PYTHONPATH = "$env:PYTHONPATH;E:\Projects\BI-Mam\New folder\BI-Mam\src"
+$env:PYTHONPATH = "$env:PYTHONPATH;E:\Projects\BI-Mam"
 ```
 
 ### "CUDA out of memory"

@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pandas as pd
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # allow direct execution
+
 from src.evaluation.radiologist_protocol import create_evaluation_batch, export_evaluation_pdf
 from src.utils.logging_utils import get_logger, setup_logging
 

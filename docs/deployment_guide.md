@@ -72,7 +72,7 @@ If you want to get running immediately:
 
 ```powershell
 # 1. Clone and enter the project
-cd E:\Projects\BI-Mam\New folder\BI-Mam
+cd E:\Projects\BI-Mam
 
 # 2. Create virtual environment
 python -m venv .venv
@@ -130,7 +130,7 @@ CUDA: True, GPU: NVIDIA GeForce RTX 5070
 
 ```powershell
 # Navigate to project directory
-cd E:\Projects\BI-Mam\New folder\BI-Mam
+cd E:\Projects\BI-Mam
 
 # Create virtual environment
 python -m venv .venv
@@ -566,8 +566,8 @@ pip install faiss-cpu
 ### "ModuleNotFoundError: No module named 'src'"
 
 ```powershell
-# Add src to PYTHONPATH
-$env:PYTHONPATH = "$env:PYTHONPATH;E:\Projects\BI-Mam\New folder\BI-Mam\src"
+# Add the repo root to PYTHONPATH
+$env:PYTHONPATH = "$env:PYTHONPATH;E:\Projects\BI-Mam"
 
 # Or install in editable mode
 pip install -e .

@@ -184,24 +184,21 @@ def test_pipeline_geometry_detection_four_view():
 
 @pytest.mark.slow
 def test_pipeline_api_single_view_key():
-    """Test that the API-style single view uses a valid key from StudyLoader.VIEW_KEYS."""
-    # The API must not use 'single_view' as a key — it must map to the actual view
+    """The API must map a real DICOM laterality ("R"/"L") to a valid view key."""
+    from fastapi.testclient import TestClient
+    from src.api import app
     from src.data.dataset_loader import StudyLoader
-    valid_keys = set(StudyLoader.VIEW_KEYS)
-    # The API now maps uploaded DICOM to the correct view key based on metadata
-    # This test verifies the pipeline accepts valid keys
+
     with tempfile.TemporaryDirectory() as tmpdir:
         dicom_path = Path(tmpdir) / "right_cc.dcm"
         _create_synthetic_dicom(dicom_path, patient_id="P4", view_position="CC", laterality="R")
-        
-        pipeline = BIMamPipeline(
-            model_name="medgemma_4b",
-            dataset_name="dmid",
-            ollama_host="http://localhost:11434",
-        )
-        output = pipeline.process_study(
-            patient_id="P4",
-            dicom_paths={"right_cc": dicom_path},
-        )
-        assert output is not None
-        assert "right_cc" in output.study_metadata.available_views
+
+        with dicom_path.open("rb") as f:
+            response = TestClient(app).post(
+                "/process", files={"dicom_file": ("right_cc.dcm", f, "application/dicom")}
+            )
+
+    assert response.status_code == 200, response.text
+    views = response.json()["study_metadata"]["available_views"]
+    assert views == ["right_cc"], f"DICOM laterality R/CC mapped to {views}"
+    assert set(views) <= set(StudyLoader.VIEW_KEYS)
